@@ -1067,10 +1067,10 @@
      * =========================================================================
      */
     const DEFAULT_ALLOWED_USERS = {
-      "rajib@flat6b.com":   { name: "Rajib Das",   role: "manager", avatar: "R" },
-      "apon@flat6b.com":    { name: "Apon Banik",  role: "member",  avatar: "A" },
-      "bishal@flat6b.com":  { name: "Bishal Paul", role: "member",  avatar: "B" },
-      "subrata@flat6b.com": { name: "Subrata",     role: "member",  avatar: "S" }
+      "rajib.das4445@gmail.com":   { name: "Rajib Das",   role: "manager", avatar: "R" },
+      "banikapon7@gmail.com":    { name: "Apon Banik",  role: "member",  avatar: "A" },
+      "bishal.paul2016@gmail.com":  { name: "Bishal Paul", role: "member",  avatar: "B" },
+      "swapnoswpn@gmail.com": { name: "Subrata",     role: "member",  avatar: "S" }
     };
 
     const STORAGE_KEYS = {
@@ -1320,11 +1320,6 @@
       const remember = document.getElementById("remember-me").checked;
       attemptLogin(emailInput, remember);
     });
-
-    function quickLogin(email) {
-      document.getElementById("login-email").value = email;
-      attemptLogin(email, true);
-    }
 
     function attemptLogin(email, remember) {
       const allowedUsers = getAllowedUsers();
@@ -2734,68 +2729,11 @@
           if (notifyUser) showToast("Synced live data from Google Sheet!", "success");
         }
       } catch (err) {
-// ... existing code ... -->
-  // Read Deposits (Rows 12 up to row before Total)
-  const deposits = [];
-  const depLast = depSheet.getLastRow();
-  if (depLast >= 12) {
-    const depRows = depSheet.getRange(12, 1, depLast - 11, 5).getValues();
-    depRows.forEach((r, idx) => {
-      const rawDate = r[0];
-      const memberName = String(r[1] || "").trim();
-      const amountVal = Number(String(r[2] || 0).replace(/[^0-9.-]+/g, ""));
-      if (rawDate && memberName && String(rawDate).toUpperCase().indexOf("TOTAL") === -1 && amountVal > 0) {
-        const dt = rawDate instanceof Date ? rawDate : new Date(rawDate);
-        const dateStr = !isNaN(dt.getTime())
-          ? Utilities.formatDate(dt, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd")
-          : String(rawDate).slice(0, 10);
-        deposits.push({
-          id: "dep-" + idx + "-" + amountVal,
-          date: dateStr,
-          member: memberName,
-          amount: amountVal,
-          method: String(r[3] || "Cash").trim() || "Cash",
-          notes: String(r[4] || "").trim()
-        });
+        console.error(err);
+        if (notifyUser) showToast("Could not reach Apps Script URL. Check deployment permissions ('Anyone').", "error");
+      } finally {
+        icon.classList.remove("animate-spin");
       }
-    });
-  }
-
-  // Read Grouped Bazar Trips (Rows 18 up to row before Total)
-  const bazarTrips = [];
-  const bazLast = bazarSheet.getLastRow();
-  if (bazLast >= 18) {
-    const bazRows = bazarSheet.getRange(18, 1, bazLast - 17, 8).getValues();
-    let currentTrip = null;
-    bazRows.forEach((r, idx) => {
-      if (String(r[0]).toUpperCase().indexOf("TOTAL") !== -1) return;
-      if (r[0]) {
-        if (currentTrip) bazarTrips.push(currentTrip);
-        const rawBDate = r[0];
-        const bDt = rawBDate instanceof Date ? rawBDate : new Date(rawBDate);
-        const bIso = !isNaN(bDt.getTime())
-          ? Utilities.formatDate(bDt, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd")
-          : String(rawBDate).slice(0, 10);
-        currentTrip = {
-          id: "trip-" + idx,
-          date: bIso,
-          shopper: String(r[2] || "").trim(),
-          status: String(r[6] || "Not Deposited").trim() || "Not Deposited",
-          memo: String(r[7] || "").trim(),
-          items: []
-        };
-      } else if (currentTrip && r[3]) {
-        const priceVal = Number(String(r[4] || 0).replace(/[^0-9.-]+/g, ""));
-        if (priceVal > 0) {
-          currentTrip.items.push({
-            name: String(r[3]).replace(/^\\s*•\\s*/, "").trim(),
-            price: priceVal
-          });
-        }
-      }
-    });
-    if (currentTrip) bazarTrips.push(currentTrip);
-  }
     }
 
     async function pushChangeToSheet(payload) {
@@ -2840,10 +2778,10 @@ const SHEET_ID = "16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4";
 
 // Predefined Access Control List (Keep in sync with index.html)
 const ROLES = {
-  "rajib@flat6b.com":   "manager",
-  "apon@flat6b.com":    "member",
-  "bishal@flat6b.com":  "member",
-  "subrata@flat6b.com": "member"
+  "rajib.das4445@gmail.com":   "manager",
+  "banikapon7@gmail.com":    "member",
+  "bishal.paul2016@gmail.com":  "member",
+  "swapnoswpn@gmail.com": "member"
 };
 
 function doGet(e) {
@@ -2926,28 +2864,38 @@ function doGet(e) {
   // Read Grouped Bazar Trips (Rows 18 up to row before Total)
   const bazarTrips = [];
   const bazLast = bazarSheet.getLastRow();
-  const bazRows = bazarSheet.getRange(18, 1, Math.max(1, bazLast - 18), 8).getValues();
-  let currentTrip = null;
-  bazRows.forEach((r, idx) => {
-    if (String(r[0]).toUpperCase().indexOf("TOTAL") !== -1) return;
-    if (r[0]) {
-      if (currentTrip) bazarTrips.push(currentTrip);
-      currentTrip = {
-        id: "trip-" + idx,
-        date: Utilities.formatDate(new Date(r[0]), ss.getSpreadsheetTimeZone(), "yyyy-MM-dd"),
-        shopper: r[2],
-        status: r[6] || "Not Deposited",
-        memo: r[7] || "",
-        items: []
-      };
-    } else if (currentTrip && r[3] && Number(r[4]) > 0) {
-      currentTrip.items.push({
-        name: String(r[3]).replace(/^\\s*•\\s*/, ""),
-        price: Number(r[4])
-      });
-    }
-  });
-  if (currentTrip) bazarTrips.push(currentTrip);
+  if (bazLast >= 18) {
+    const bazRows = bazarSheet.getRange(18, 1, bazLast - 17, 8).getValues();
+    let currentTrip = null;
+    bazRows.forEach((r, idx) => {
+      if (String(r[0]).toUpperCase().indexOf("TOTAL") !== -1) return;
+      if (r[0]) {
+        if (currentTrip) bazarTrips.push(currentTrip);
+        const rawBDate = r[0];
+        const bDt = rawBDate instanceof Date ? rawBDate : new Date(rawBDate);
+        const bIso = !isNaN(bDt.getTime())
+          ? Utilities.formatDate(bDt, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd")
+          : String(rawBDate).slice(0, 10);
+        currentTrip = {
+          id: "trip-" + idx,
+          date: bIso,
+          shopper: String(r[2] || "").trim(),
+          status: String(r[6] || "Not Deposited").trim() || "Not Deposited",
+          memo: String(r[7] || "").trim(),
+          items: []
+        };
+      } else if (currentTrip && r[3]) {
+        const priceVal = Number(String(r[4] || 0).replace(/[^0-9.-]+/g, ""));
+        if (priceVal > 0) {
+          currentTrip.items.push({
+            name: String(r[3]).replace(/^\\s*•\\s*/, "").trim(),
+            price: priceVal
+          });
+        }
+      }
+    });
+    if (currentTrip) bazarTrips.push(currentTrip);
+  }
 
   return ContentService.createTextOutput(JSON.stringify({
     status: "ok",
