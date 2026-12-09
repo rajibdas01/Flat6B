@@ -109,55 +109,6 @@
           <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </button>
 
-        <!-- Quick Demo Login Helpers -->
-        <div class="pt-4 border-t border-slate-100">
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center mb-2.5">
-            1-Click Quick Login (Test Roles)
-          </p>
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onclick="quickLogin('rajib@flat6b.com')"
-              class="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-left transition group"
-            >
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-brand-700">Rajib Das</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-600 text-white">Manager</span>
-              </div>
-              <p class="text-[11px] text-slate-500 truncate mt-0.5">Full edit access</p>
-            </button>
-            <button
-              type="button"
-              onclick="quickLogin('apon@flat6b.com')"
-              class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left transition"
-            >
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-800">Apon Banik</span>
-                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">Member</span>
-              </div>
-              <p class="text-[11px] text-slate-500 truncate mt-0.5">View + Add Bazar</p>
-            </button>
-          </div>
-          <div class="grid grid-cols-2 gap-2 mt-2">
-            <button
-              type="button"
-              onclick="quickLogin('bishal@flat6b.com')"
-              class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition flex items-center justify-between"
-            >
-              <span class="text-xs font-semibold text-slate-700">Bishal Paul</span>
-              <span class="text-[10px] text-slate-400">Member</span>
-            </button>
-            <button
-              type="button"
-              onclick="quickLogin('subrata@flat6b.com')"
-              class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition flex items-center justify-between"
-            >
-              <span class="text-xs font-semibold text-slate-700">Subrata</span>
-              <span class="text-[10px] text-slate-400">Member</span>
-            </button>
-          </div>
-        </div>
-
         <p class="text-center text-xs font-medium text-slate-400 pt-1">
           Developed by Rajib
         </p>
@@ -1116,10 +1067,10 @@
      * =========================================================================
      */
     const DEFAULT_ALLOWED_USERS = {
-      "rajib.das4445@gmail.com":   { name: "Rajib Das",   role: "manager", avatar: "R" },
-      "banikapon7@gmail.com":    { name: "Apon Banik",  role: "member",  avatar: "A" },
-      "bishal.paul2016@gmail.com":  { name: "Bishal Paul", role: "member",  avatar: "B" },
-      "swapnoswpn@gmail.com": { name: "Subrata",     role: "member",  avatar: "S" }
+      "rajib@flat6b.com":   { name: "Rajib Das",   role: "manager", avatar: "R" },
+      "apon@flat6b.com":    { name: "Apon Banik",  role: "member",  avatar: "A" },
+      "bishal@flat6b.com":  { name: "Bishal Paul", role: "member",  avatar: "B" },
+      "subrata@flat6b.com": { name: "Subrata",     role: "member",  avatar: "S" }
     };
 
     const STORAGE_KEYS = {
@@ -2754,9 +2705,23 @@
           if (!Array.isArray(json.data.members) || json.data.members.length === 0) {
             json.data.members = Object.keys(json.data.fixedCosts || {});
           }
+
+          // Preserve local deposits/trips if the sheet returns empty right after a POST write
+          const incomingDeposits = Array.isArray(json.data.deposits) ? json.data.deposits : [];
+          const mergedDeposits = incomingDeposits.length > 0
+            ? incomingDeposits
+            : (messData.deposits || []);
+
+          const incomingTrips = Array.isArray(json.data.bazarTrips) ? json.data.bazarTrips : [];
+          const mergedTrips = incomingTrips.length > 0
+            ? incomingTrips
+            : (messData.bazarTrips || []);
+
           messData = {
             ...messData,
             ...json.data,
+            deposits: mergedDeposits,
+            bazarTrips: mergedTrips,
             activeMonth: json.data.activeMonth || messData.activeMonth || "2026-12",
             monthlyArchives: {
               ...(messData.monthlyArchives || {}),
@@ -2769,11 +2734,68 @@
           if (notifyUser) showToast("Synced live data from Google Sheet!", "success");
         }
       } catch (err) {
-        console.error(err);
-        if (notifyUser) showToast("Could not reach Apps Script URL. Check deployment permissions ('Anyone').", "error");
-      } finally {
-        icon.classList.remove("animate-spin");
+// ... existing code ... -->
+  // Read Deposits (Rows 12 up to row before Total)
+  const deposits = [];
+  const depLast = depSheet.getLastRow();
+  if (depLast >= 12) {
+    const depRows = depSheet.getRange(12, 1, depLast - 11, 5).getValues();
+    depRows.forEach((r, idx) => {
+      const rawDate = r[0];
+      const memberName = String(r[1] || "").trim();
+      const amountVal = Number(String(r[2] || 0).replace(/[^0-9.-]+/g, ""));
+      if (rawDate && memberName && String(rawDate).toUpperCase().indexOf("TOTAL") === -1 && amountVal > 0) {
+        const dt = rawDate instanceof Date ? rawDate : new Date(rawDate);
+        const dateStr = !isNaN(dt.getTime())
+          ? Utilities.formatDate(dt, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd")
+          : String(rawDate).slice(0, 10);
+        deposits.push({
+          id: "dep-" + idx + "-" + amountVal,
+          date: dateStr,
+          member: memberName,
+          amount: amountVal,
+          method: String(r[3] || "Cash").trim() || "Cash",
+          notes: String(r[4] || "").trim()
+        });
       }
+    });
+  }
+
+  // Read Grouped Bazar Trips (Rows 18 up to row before Total)
+  const bazarTrips = [];
+  const bazLast = bazarSheet.getLastRow();
+  if (bazLast >= 18) {
+    const bazRows = bazarSheet.getRange(18, 1, bazLast - 17, 8).getValues();
+    let currentTrip = null;
+    bazRows.forEach((r, idx) => {
+      if (String(r[0]).toUpperCase().indexOf("TOTAL") !== -1) return;
+      if (r[0]) {
+        if (currentTrip) bazarTrips.push(currentTrip);
+        const rawBDate = r[0];
+        const bDt = rawBDate instanceof Date ? rawBDate : new Date(rawBDate);
+        const bIso = !isNaN(bDt.getTime())
+          ? Utilities.formatDate(bDt, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd")
+          : String(rawBDate).slice(0, 10);
+        currentTrip = {
+          id: "trip-" + idx,
+          date: bIso,
+          shopper: String(r[2] || "").trim(),
+          status: String(r[6] || "Not Deposited").trim() || "Not Deposited",
+          memo: String(r[7] || "").trim(),
+          items: []
+        };
+      } else if (currentTrip && r[3]) {
+        const priceVal = Number(String(r[4] || 0).replace(/[^0-9.-]+/g, ""));
+        if (priceVal > 0) {
+          currentTrip.items.push({
+            name: String(r[3]).replace(/^\\s*•\\s*/, "").trim(),
+            price: priceVal
+          });
+        }
+      }
+    });
+    if (currentTrip) bazarTrips.push(currentTrip);
+  }
     }
 
     async function pushChangeToSheet(payload) {
@@ -2818,10 +2840,10 @@ const SHEET_ID = "16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4";
 
 // Predefined Access Control List (Keep in sync with index.html)
 const ROLES = {
-  "rajib.das4445@gmail.com":   "manager",
-  "banikapon7@gmail.com":    "member",
-  "bishal.paul2016@gmail.com":  "member",
-  "swapnoswpn@gmail.com": "member"
+  "rajib@flat6b.com":   "manager",
+  "apon@flat6b.com":    "member",
+  "bishal@flat6b.com":  "member",
+  "subrata@flat6b.com": "member"
 };
 
 function doGet(e) {
@@ -2878,19 +2900,28 @@ function doGet(e) {
   // Read Deposits (Rows 12 up to row before Total)
   const deposits = [];
   const depLast = depSheet.getLastRow();
-  const depRows = depSheet.getRange(12, 1, Math.max(1, depLast - 12), 5).getValues();
-  depRows.forEach((r, idx) => {
-    if (r[0] && String(r[0]).toUpperCase().indexOf("TOTAL") === -1 && Number(r[2]) > 0) {
-      deposits.push({
-        id: "dep-" + idx,
-        date: Utilities.formatDate(new Date(r[0]), ss.getSpreadsheetTimeZone(), "yyyy-MM-dd"),
-        member: r[1],
-        amount: Number(r[2]),
-        method: r[3] || "Cash",
-        notes: r[4] || ""
-      });
-    }
-  });
+  if (depLast >= 12) {
+    const depRows = depSheet.getRange(12, 1, depLast - 11, 5).getValues();
+    depRows.forEach((r, idx) => {
+      const rawDate = r[0];
+      const memberName = String(r[1] || "").trim();
+      const amountVal = Number(String(r[2] || 0).replace(/[^0-9.-]+/g, ""));
+      if (rawDate && memberName && String(rawDate).toUpperCase().indexOf("TOTAL") === -1 && amountVal > 0) {
+        const dt = rawDate instanceof Date ? rawDate : new Date(rawDate);
+        const dateStr = !isNaN(dt.getTime())
+          ? Utilities.formatDate(dt, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd")
+          : String(rawDate).slice(0, 10);
+        deposits.push({
+          id: "dep-" + idx + "-" + amountVal,
+          date: dateStr,
+          member: memberName,
+          amount: amountVal,
+          method: String(r[3] || "Cash").trim() || "Cash",
+          notes: String(r[4] || "").trim()
+        });
+      }
+    });
+  }
 
   // Read Grouped Bazar Trips (Rows 18 up to row before Total)
   const bazarTrips = [];
