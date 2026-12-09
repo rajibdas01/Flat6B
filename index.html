@@ -1067,10 +1067,10 @@
      * =========================================================================
      */
     const DEFAULT_ALLOWED_USERS = {
-      "rajib.das4445@gmail.com":   { name: "Rajib Das",   role: "manager", avatar: "R" },
-      "banikapon7@gmail.com":    { name: "Apon Banik",  role: "member",  avatar: "A" },
+      "rajib.das4445@gmail.com":    { name: "Rajib Das",   role: "manager", avatar: "R" },
+      "banikapon7@gmail.com":     { name: "Apon Banik",  role: "member",  avatar: "A" },
       "bishal.paul2016@gmail.com":  { name: "Bishal Paul", role: "member",  avatar: "B" },
-      "swapnoswpn@gmail.com": { name: "Subrata",     role: "member",  avatar: "S" }
+      "swapnoswpn@gmail.com":       { name: "Subrata",     role: "member",  avatar: "S" }
     };
 
     const STORAGE_KEYS = {
@@ -2727,7 +2727,13 @@
         }
       });
 
-      // Merge Daily Meals: keep sheet values, preserve any local day that had explicit changes if sheet cell is 0
+      const activeMonth = safeData.activeMonth || messData.activeMonth || "2026-12";
+      const mergedArchives = {
+        ...(messData.monthlyArchives || {}),
+        ...(safeData.monthlyArchives || {})
+      };
+
+      // Merge Daily Meals
       const sheetMeals = Array.isArray(safeData.dailyMeals) ? safeData.dailyMeals : [];
       const localMealsByDate = {};
       (messData.dailyMeals || []).forEach(r => {
@@ -2751,7 +2757,7 @@
           })
         : (messData.dailyMeals || []);
 
-      // Merge Bazar Trips: combine sheet trips with any recent local trip not yet in sheet
+      // Merge Bazar Trips
       const incomingTrips = Array.isArray(safeData.bazarTrips) ? safeData.bazarTrips : [];
       const localTrips = Array.isArray(messData.bazarTrips) ? messData.bazarTrips : [];
       const recentLocalTrips = localTrips.filter(lt => {
@@ -2768,7 +2774,7 @@
       });
       const mergedTrips = [...recentLocalTrips, ...incomingTrips];
 
-      // Merge Deposits: combine sheet deposits with any recent local deposit not yet in sheet
+      // Merge Deposits
       const incomingDeposits = Array.isArray(safeData.deposits) ? safeData.deposits : [];
       const localDeposits = Array.isArray(messData.deposits) ? messData.deposits : [];
       const recentLocalDeposits = localDeposits.filter(ld => {
@@ -2786,12 +2792,6 @@
         return !alreadyInSheet;
       });
       const mergedDeposits = [...recentLocalDeposits, ...incomingDeposits];
-
-      const activeMonth = safeData.activeMonth || messData.activeMonth || "2026-12";
-      const mergedArchives = {
-        ...(messData.monthlyArchives || {}),
-        ...(safeData.monthlyArchives || {})
-      };
 
       return {
         ...messData,
@@ -2818,6 +2818,7 @@
           await fetch(url, {
             method: "POST",
             mode: "no-cors",
+            keepalive: true,
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(item)
           });
@@ -2873,6 +2874,7 @@
         await fetch(url, {
           method: "POST",
           mode: "no-cors",
+          keepalive: true,
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             ...payload,
@@ -2887,80 +2889,6 @@
         }
       } catch (err) {
         console.error("Failed to sync change to Google Sheet (kept in queue):", err);
-      }
-    }
-
-    async function syncWithGoogleSheet(notifyUser = false) {
-      const url = localStorage.getItem(STORAGE_KEYS.API_URL);
-      if (!url) {
-        if (notifyUser) showToast("Refreshed local ledger. Connect your Apps Script URL in 'Sheet API' for cloud sync.", "info");
-        renderAll();
-        return;
-      }
-
-      const icon = document.getElementById("refresh-icon");
-      icon.classList.add("animate-spin");
-
-      try {
-        const res = await fetch(`${url}?action=getState`);
-        const json = await res.json();
-        if (json && json.status === "ok" && json.data) {
-          if (!Array.isArray(json.data.members) || json.data.members.length === 0) {
-            json.data.members = Object.keys(json.data.fixedCosts || {});
-          }
-
-          // Preserve local deposits/trips if the sheet returns empty right after a POST write
-          const incomingDeposits = Array.isArray(json.data.deposits) ? json.data.deposits : [];
-          const mergedDeposits = incomingDeposits.length > 0
-            ? incomingDeposits
-            : (messData.deposits || []);
-
-          const incomingTrips = Array.isArray(json.data.bazarTrips) ? json.data.bazarTrips : [];
-          const mergedTrips = incomingTrips.length > 0
-            ? incomingTrips
-            : (messData.bazarTrips || []);
-
-          messData = {
-            ...messData,
-            ...json.data,
-            deposits: mergedDeposits,
-            bazarTrips: mergedTrips,
-            activeMonth: json.data.activeMonth || messData.activeMonth || "2026-12",
-            monthlyArchives: {
-              ...(messData.monthlyArchives || {}),
-              ...(json.data.monthlyArchives || {})
-            }
-          };
-          viewingMonth = messData.activeMonth;
-          saveLocalData();
-          renderAll();
-          if (notifyUser) showToast("Synced live data from Google Sheet!", "success");
-        }
-      } catch (err) {
-        console.error(err);
-        if (notifyUser) showToast("Could not reach Apps Script URL. Check deployment permissions ('Anyone').", "error");
-      } finally {
-        icon.classList.remove("animate-spin");
-      }
-    }
-
-    async function pushChangeToSheet(payload) {
-      const url = localStorage.getItem(STORAGE_KEYS.API_URL);
-      if (!url) return;
-
-      try {
-        await fetch(url, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...payload,
-            userEmail: currentUser ? currentUser.email : "",
-            userName: currentUser ? currentUser.name : ""
-          })
-        });
-      } catch (err) {
-        console.error("Failed to sync change to Google Sheet:", err);
       }
     }
 
@@ -3034,6 +2962,45 @@ function findTotalRow(sheet, startRow, col) {
     }
   }
   return lastRow + 1;
+}
+
+function clearRowsBeforeTotal(sheet, startRow, checkCol) {
+  if (!sheet) return;
+  const lastRow = sheet.getLastRow();
+  if (lastRow < startRow) return;
+  const totalRow = findTotalRow(sheet, startRow, checkCol || 1);
+  const deleteCount = totalRow - startRow;
+  if (deleteCount > 0) {
+    sheet.deleteRows(startRow, deleteCount);
+  }
+}
+
+function saveArchiveSheetRow(ss, monthKey, snapshot) {
+  if (!monthKey || !snapshot) return;
+  let archSheet = getSheetFlex(ss, "Monthly Archives");
+  if (!archSheet) {
+    archSheet = ss.insertSheet("Monthly Archives");
+    archSheet.getRange(1, 1, 1, 5).setValues([["Month", "Archived At", "Total Meals", "Total Bazar", "Total Deposit"]]).setFontWeight("bold");
+  }
+  const snap = snapshot.summarySnapshot || {};
+  const lastRow = archSheet.getLastRow();
+  let targetRow = lastRow + 1;
+  if (lastRow >= 2) {
+    const existing = archSheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (let i = 0; i < existing.length; i++) {
+      if (String(existing[i][0] || "").trim() === String(monthKey).trim()) {
+        targetRow = 2 + i;
+        break;
+      }
+    }
+  }
+  archSheet.getRange(targetRow, 1, 1, 5).setValues([[
+    monthKey,
+    snapshot.archivedAt || new Date().toISOString(),
+    parseNum(snap.totalMeals),
+    parseNum(snap.totalBazar),
+    parseNum(snap.totalDeposit)
+  ]]);
 }
 
 function doGet(e) {
@@ -3226,12 +3193,14 @@ function doPost(e) {
       }
       if (payload.fromMonth && payload.archiveSnapshot) {
         archives[payload.fromMonth] = payload.archiveSnapshot;
+        saveArchiveSheetRow(ss, payload.fromMonth, payload.archiveSnapshot);
       }
       props.setProperty("FLAT6B_ARCHIVES", JSON.stringify(archives));
       if (payload.toMonth) {
         props.setProperty("FLAT6B_ACTIVE_MONTH", payload.toMonth);
       }
 
+      // 1. Reset meal counts in Daily Meals rows 8-38 to 0 and update dates to new month
       const mealSheet = getSheetFlex(ss, "Daily Meals");
       if (mealSheet) {
         const mealLastCol = mealSheet.getLastColumn();
@@ -3239,7 +3208,23 @@ function doPost(e) {
         if (mealLastCol >= 3 && mealLastRow >= 8) {
           mealSheet.getRange(8, 3, mealLastRow - 7, mealLastCol - 2).setValue(0);
         }
+        if (payload.toMonth && /^\\d{4}-\\d{2}$/.test(String(payload.toMonth))) {
+          const [ny, nm] = String(payload.toMonth).split("-").map(Number);
+          const daysInNew = new Date(ny, nm, 0).getDate();
+          const dateLimit = Math.min(31, mealLastRow - 7);
+          for (let i = 0; i < dateLimit; i++) {
+            if (i < daysInNew) {
+              mealSheet.getRange(8 + i, 1).setValue(new Date(ny, nm - 1, i + 1));
+            }
+          }
+        }
       }
+
+      // 2. Clear previous month's Bazar List entries above TOTAL
+      clearRowsBeforeTotal(getSheetFlex(ss, "Bazar List"), 18, 1);
+
+      // 3. Clear previous month's Deposits entries above TOTAL
+      clearRowsBeforeTotal(getSheetFlex(ss, "Deposits"), 12, 1);
     }
     if (payload.action === "updateMeal") {
       const sheet = getSheetFlex(ss, "Daily Meals");
