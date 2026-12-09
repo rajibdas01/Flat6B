@@ -44,24 +44,18 @@
     .card-shadow {
       box-shadow: 0 2px 12px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04);
     }
-    .accordion-content {
-      transition: max-height 0.25s ease-out, opacity 0.2s ease-out;
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-brand-200 selection:text-brand-900">
 
-  <!-- ===================================================================== -->
-  <!-- TOAST NOTIFICATION BANNER (Replaces browser alert/confirm)            -->
-  <!-- ===================================================================== -->
+  <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- ===================================================================== -->
-  <!-- LOGIN SCREEN (Predefined Email Whitelist + Persistent Session)        -->
+  <!-- LOGIN SCREEN                                                          -->
   <!-- ===================================================================== -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-brand-50 via-white to-emerald-100/60">
     <div class="w-full max-w-md bg-white rounded-3xl card-shadow border border-emerald-100 overflow-hidden">
-      <!-- Header Banner -->
       <div class="bg-brand-600 px-6 py-8 text-white text-center relative overflow-hidden">
         <div class="w-14 h-14 bg-white/15 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/25">
           <i data-lucide="utensils" class="w-7 h-7 text-white"></i>
@@ -70,7 +64,6 @@
         <p class="text-emerald-100 text-sm mt-1">Meal, Bazar & Deposit Management System</p>
       </div>
 
-      <!-- Login Form -->
       <form id="login-form" class="p-6 sm:p-8 space-y-5">
         <div>
           <label for="login-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
@@ -84,7 +77,7 @@
               id="login-email"
               type="email"
               required
-              placeholder="e.g., rajib@flat6b.com"
+              placeholder="e.g., rajib.das4445@gmail.com"
               class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm font-medium transition"
             />
           </div>
@@ -117,13 +110,12 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MAIN APPLICATION SHELL (Hidden until logged in)                       -->
+  <!-- MAIN APPLICATION SHELL                                                -->
   <!-- ===================================================================== -->
   <div id="app-shell" class="hidden flex-1 flex flex-col pb-20 md:pb-8">
     <!-- Top App Header -->
     <header class="sticky top-0 z-30 bg-brand-600 text-white shadow-md">
       <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-        <!-- Brand & Month -->
         <div class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center border border-white/20">
             <i data-lucide="utensils" class="w-5 h-5 text-white"></i>
@@ -161,7 +153,7 @@
           </button>
         </nav>
 
-        <!-- User Profile & Sync / Logout -->
+        <!-- User Profile & Action Buttons -->
         <div class="flex items-center gap-2">
           <button
             id="header-new-month-btn"
@@ -211,7 +203,7 @@
       </div>
     </header>
 
-    <!-- Mobile User & Role Strip -->
+    <!-- Mobile User Strip -->
     <div class="sm:hidden bg-brand-700 text-white px-4 py-2 flex items-center justify-between text-xs border-t border-white/10">
       <div class="flex items-center gap-2">
         <span id="mobile-user-name" class="font-bold">Rajib Das</span>
@@ -220,10 +212,8 @@
       <span id="mobile-last-updated" class="text-emerald-200 text-[11px]">December 2026</span>
     </div>
 
-    <!-- Main Content Container -->
+    <!-- Main Content -->
     <main class="max-w-6xl w-full mx-auto px-4 pt-5 flex-1">
-
-      <!-- Past Month Viewing Banner (Shown when inspecting an archived month) -->
       <div id="history-view-banner" class="hidden mb-5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 text-xs text-amber-900">
           <i data-lucide="archive" class="w-4 h-4 text-amber-700 shrink-0"></i>
@@ -240,13 +230,10 @@
         </button>
       </div>
 
-      <!-- ================================================================= -->
-      <!-- TAB 1: SUMMARY DASHBOARD                                          -->
-      <!-- ================================================================= -->
+      <!-- TAB 1: SUMMARY -->
       <section id="tab-summary" class="tab-panel space-y-6">
-        <!-- Uniform 2-Column Section: Mess Summary & My Summary -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
-          <!-- 1. MESS SUMMARY CARD -->
+          <!-- Mess Summary -->
           <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-slate-100 flex flex-col justify-between space-y-4">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5">
@@ -264,7 +251,6 @@
             </div>
 
             <div class="grid grid-cols-2 gap-3">
-              <!-- Total Meal -->
               <div class="rounded-2xl p-3.5 bg-emerald-50/70 border border-emerald-100 text-center">
                 <div class="w-8 h-8 rounded-xl bg-emerald-100 text-brand-700 flex items-center justify-center mx-auto mb-1.5">
                   <i data-lucide="utensils" class="w-4 h-4"></i>
@@ -273,7 +259,6 @@
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Total Meal</div>
               </div>
 
-              <!-- Bazar Cost -->
               <div class="rounded-2xl p-3.5 bg-amber-50/70 border border-amber-100 text-center">
                 <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-1.5">
                   <i data-lucide="shopping-bag" class="w-4 h-4"></i>
@@ -282,7 +267,6 @@
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Bazar Cost</div>
               </div>
 
-              <!-- Meal Rate -->
               <div class="rounded-2xl p-3.5 bg-blue-50/70 border border-blue-100 text-center">
                 <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto mb-1.5">
                   <i data-lucide="calculator" class="w-4 h-4"></i>
@@ -291,7 +275,6 @@
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Meal Rate</div>
               </div>
 
-              <!-- Total Deposit -->
               <div class="rounded-2xl p-3.5 bg-indigo-50/70 border border-indigo-100 text-center">
                 <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto mb-1.5">
                   <i data-lucide="landmark" class="w-4 h-4"></i>
@@ -300,7 +283,6 @@
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Total Deposit</div>
               </div>
 
-              <!-- Mess Balance (Full-Width Bottom Card) -->
               <div id="kpi-balance-card" class="col-span-2 rounded-2xl p-3.5 bg-rose-50/80 border border-rose-200 text-center">
                 <div id="kpi-balance-icon-wrap" class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto mb-1.5">
                   <i data-lucide="scale" class="w-4 h-4"></i>
@@ -311,7 +293,7 @@
             </div>
           </div>
 
-          <!-- 2. MY SUMMARY CARD (Identical 2-Column Grid & Bottom Balance Layout) -->
+          <!-- My Summary -->
           <div id="my-summary-section" class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-emerald-100 flex flex-col justify-between space-y-4">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5">
@@ -329,7 +311,6 @@
             </div>
 
             <div class="grid grid-cols-2 gap-3">
-              <!-- My Total Meal -->
               <div class="rounded-2xl p-3.5 bg-emerald-50/70 border border-emerald-100 text-center">
                 <div class="w-8 h-8 rounded-xl bg-emerald-100 text-brand-700 flex items-center justify-center mx-auto mb-1.5">
                   <i data-lucide="utensils" class="w-4 h-4"></i>
@@ -338,7 +319,6 @@
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Total Meal</div>
               </div>
 
-              <!-- My Meal Cost -->
               <div class="rounded-2xl p-3.5 bg-amber-50/70 border border-amber-100 text-center">
                 <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-1.5">
                   <i data-lucide="receipt" class="w-4 h-4"></i>
@@ -347,7 +327,6 @@
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Meal Cost</div>
               </div>
 
-              <!-- My Total Cost -->
               <div class="rounded-2xl p-3.5 bg-blue-50/70 border border-blue-100 text-center">
                 <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto mb-1.5">
                   <i data-lucide="calculator" class="w-4 h-4"></i>
@@ -356,7 +335,6 @@
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Total Cost</div>
               </div>
 
-              <!-- My Deposit -->
               <div class="rounded-2xl p-3.5 bg-indigo-50/70 border border-indigo-100 text-center">
                 <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto mb-1.5">
                   <i data-lucide="landmark" class="w-4 h-4"></i>
@@ -365,7 +343,6 @@
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Deposit</div>
               </div>
 
-              <!-- My Balance (Full-Width Bottom Card) -->
               <div id="my-balance-card" class="col-span-2 rounded-2xl p-3.5 bg-rose-50/80 border border-rose-200 text-center">
                 <div id="my-balance-icon-wrap" class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto mb-1.5">
                   <i data-lucide="trending-down" class="w-4 h-4"></i>
@@ -377,7 +354,7 @@
           </div>
         </div>
 
-        <!-- Quick Action Bar -->
+        <!-- Quick Actions -->
         <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-sm font-bold text-slate-800">Quick Mess Actions</h2>
@@ -410,7 +387,7 @@
           </div>
         </div>
 
-        <!-- Member Breakdown Section -->
+        <!-- Member Breakdown -->
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -432,14 +409,11 @@
             </div>
           </div>
 
-          <!-- Responsive Member Cards Grid -->
           <div id="member-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
       </section>
 
-      <!-- ================================================================= -->
-      <!-- TAB 2: BAZAR LIST (Folded by Date + Multi-Item Add Modal)         -->
-      <!-- ================================================================= -->
+      <!-- TAB 2: BAZAR LIST -->
       <section id="tab-bazar" class="tab-panel hidden space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl card-shadow border border-slate-100">
           <div>
@@ -470,20 +444,16 @@
           </div>
         </div>
 
-        <!-- Filter Pills -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           <button onclick="setBazarFilter('ALL')" data-bfilter="ALL" class="bfilter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-600 text-white">All Trips</button>
           <button onclick="setBazarFilter('Not Deposited')" data-bfilter="Not Deposited" class="bfilter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200">Not Deposited</button>
           <button onclick="setBazarFilter('Deposited')" data-bfilter="Deposited" class="bfilter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200">Deposited</button>
         </div>
 
-        <!-- Date-Grouped Accordion Cards -->
         <div id="bazar-accordion-list" class="space-y-3"></div>
       </section>
 
-      <!-- ================================================================= -->
-      <!-- TAB 3: DAILY MEALS TRACKER                                        -->
-      <!-- ================================================================= -->
+      <!-- TAB 3: DAILY MEALS -->
       <section id="tab-meals" class="tab-panel hidden space-y-5">
         <div class="bg-white p-4 rounded-2xl card-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -504,10 +474,8 @@
           </div>
         </div>
 
-        <!-- Member Monthly Totals Strip -->
         <div id="meals-member-totals" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
-        <!-- Daily Meals Table -->
         <div class="bg-white rounded-2xl card-shadow border border-slate-100 overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -528,9 +496,7 @@
         </div>
       </section>
 
-      <!-- ================================================================= -->
-      <!-- TAB 4: DEPOSITS LEDGER                                            -->
-      <!-- ================================================================= -->
+      <!-- TAB 4: DEPOSITS -->
       <section id="tab-deposits" class="tab-panel hidden space-y-5">
         <div class="bg-white p-4 rounded-2xl card-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -554,10 +520,8 @@
           </div>
         </div>
 
-        <!-- Member Deposit Summary Cards -->
         <div id="deposit-member-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
-        <!-- Deposit Transactions List -->
         <div class="bg-white rounded-2xl card-shadow border border-slate-100 overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Deposit Transaction History</h3>
@@ -573,24 +537,19 @@
         </div>
       </section>
 
-      <!-- ================================================================= -->
-      <!-- TAB 5: GOOGLE SHEET BACKEND CONNECTION & APPS SCRIPT SETUP        -->
-      <!-- ================================================================= -->
+      <!-- TAB 5: SHEET API -->
       <section id="tab-setup" data-role="manager" class="tab-panel hidden space-y-5">
         <div class="bg-white rounded-2xl p-5 sm:p-6 card-shadow border border-slate-100 space-y-5">
-          <div class="flex items-start justify-between gap-4">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 bg-emerald-50 px-2.5 py-1 rounded-full">
-                Google Sheet Backend Bridge
-              </span>
-              <h2 class="text-xl font-extrabold text-slate-900 mt-2">Connect Live Google Sheet API</h2>
-              <p class="text-xs sm:text-sm text-slate-600 mt-1">
-                Linked Spreadsheet ID: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-xs">16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4</code>
-              </p>
-            </div>
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+              Google Sheet Backend Bridge
+            </span>
+            <h2 class="text-xl font-extrabold text-slate-900 mt-2">Connect Live Google Sheet API</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Linked Spreadsheet ID: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-xs">16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4</code>
+            </p>
           </div>
 
-          <!-- Web App URL Input -->
           <div class="p-4 rounded-2xl bg-brand-50/70 border border-emerald-200 space-y-3">
             <label for="apps-script-url" class="block text-xs font-bold uppercase tracking-wider text-brand-800">
               Your Deployed Google Apps Script Web App URL
@@ -610,11 +569,10 @@
               </button>
             </div>
             <p class="text-[11px] text-slate-600">
-              When connected, every Bazar entry, Meal update, Deposit, Member change, and Monthly Archive saved in this web app writes directly to your Google Sheet tabs in real time!
+              When connected, every Bazar entry, Meal update, Deposit, Member change, and Monthly Archive saved in this web app writes directly to your Google Sheet tabs in real time.
             </p>
           </div>
 
-          <!-- Step-by-Step Deployment Instructions -->
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-extrabold text-slate-800">1-Click Copy: Complete Backend Script (Code.gs)</h3>
@@ -629,9 +587,8 @@
             <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside bg-slate-50 p-3.5 rounded-xl border border-slate-200">
               <li>Open your Google Sheet and click <strong>Extensions &gt; Apps Script</strong>.</li>
               <li>Paste the code below into <code class="font-mono">Code.gs</code> and click <strong>Save</strong>.</li>
-              <li>Click <strong>Deploy &gt; New deployment &gt; Web app</strong>.</li>
-              <li>Set <em>Execute as</em>: <strong>Me</strong>, and <em>Who has access</em>: <strong>Anyone</strong>, then click <strong>Deploy</strong>.</li>
-              <li>Copy the generated Web App URL (<code class="font-mono">.../exec</code>), paste it in the box above, and host this <code class="font-mono">index.html</code> file on <strong>GitHub Pages</strong>!</li>
+              <li>Click <strong>Deploy &gt; Manage deployments</strong>, click <strong>Edit (✏️)</strong>, select <strong>New version</strong>, and click <strong>Deploy</strong>.</li>
+              <li>Copy the generated Web App URL (<code class="font-mono">.../exec</code>) and paste it into the box above.</li>
             </ol>
 
             <pre id="backend-script-code" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-[11px] font-mono overflow-x-auto max-h-80 leading-relaxed select-all"></pre>
@@ -640,9 +597,7 @@
       </section>
     </main>
 
-    <!-- =================================================================== -->
-    <!-- MOBILE BOTTOM NAVIGATION BAR                                        -->
-    <!-- =================================================================== -->
+    <!-- Mobile Bottom Navigation -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg">
       <button onclick="switchTab('summary')" data-nav="summary" class="nav-btn-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-bold">
         <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
@@ -668,11 +623,11 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 1: ADD DAILY BAZAR (MULTI-ITEM PER DAY)                         -->
+  <!-- MODALS                                                                -->
   <!-- ===================================================================== -->
+  <!-- 1. Add Daily Bazar -->
   <div id="bazar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col overflow-hidden">
-      <!-- Modal Header -->
       <div class="bg-brand-600 text-white px-5 py-4 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
@@ -688,55 +643,32 @@
         </button>
       </div>
 
-      <!-- Modal Body -->
       <form id="bazar-form" class="p-5 overflow-y-auto space-y-4 flex-1">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Trip Date</label>
-            <input
-              id="bazar-date"
-              type="date"
-              required
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-medium"
-            />
+            <input id="bazar-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-medium" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Shopper / Member</label>
-            <select
-              id="bazar-shopper"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold"
-            >
-              <option value="Rajib Das">Rajib Das</option>
-              <option value="Apon Banik">Apon Banik</option>
-              <option value="Bishal Paul">Bishal Paul</option>
-              <option value="Subrata">Subrata</option>
-            </select>
+            <select id="bazar-shopper" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold"></select>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Deposit Status</label>
-            <select
-              id="bazar-status"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold"
-            >
+            <select id="bazar-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold">
               <option value="Not Deposited">Not Deposited (Pending)</option>
               <option value="Deposited">Deposited (Adjusted)</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Trip Memo (Optional)</label>
-            <input
-              id="bazar-memo"
-              type="text"
-              placeholder="e.g., Weekly Bazar / Fish & Veg"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm"
-            />
+            <input id="bazar-memo" type="text" placeholder="e.g., Weekly Bazar / Fish & Veg" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm" />
           </div>
         </div>
 
-        <!-- Dynamic Item Rows -->
         <div class="space-y-2 pt-2 border-t border-slate-100">
           <div class="flex items-center justify-between">
             <label class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Items Purchased</label>
@@ -749,11 +681,9 @@
               <span>Add Another Item</span>
             </button>
           </div>
-
           <div id="bazar-item-rows" class="space-y-2"></div>
         </div>
 
-        <!-- Live Trip Subtotal Box -->
         <div class="bg-brand-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between">
           <div>
             <span class="text-xs font-bold text-brand-800">Trip Subtotal</span>
@@ -763,17 +693,8 @@
         </div>
 
         <div class="flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            onclick="closeBazarModal()"
-            class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            class="flex-2 w-2/3 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-1.5"
-          >
+          <button type="button" onclick="closeBazarModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition">Cancel</button>
+          <button type="submit" class="w-2/3 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-1.5">
             <i data-lucide="check-circle" class="w-4 h-4"></i>
             <span>Save Bazar to Sheet</span>
           </button>
@@ -782,9 +703,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 2: ADD DEPOSIT (MANAGER ONLY)                                   -->
-  <!-- ===================================================================== -->
+  <!-- 2. Add Deposit -->
   <div id="deposit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
       <div class="bg-brand-600 text-white px-5 py-4 flex items-center justify-between">
@@ -809,12 +728,7 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Member Name</label>
-          <select id="dep-member" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold">
-            <option value="Rajib Das">Rajib Das</option>
-            <option value="Apon Banik">Apon Banik</option>
-            <option value="Bishal Paul">Bishal Paul</option>
-            <option value="Subrata">Subrata</option>
-          </select>
+          <select id="dep-member" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold"></select>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -843,9 +757,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 3: ADD NEW MEMBER (MANAGER ONLY)                                -->
-  <!-- ===================================================================== -->
+  <!-- 3. Add New Member -->
   <div id="add-member-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
       <div class="bg-brand-600 text-white px-5 py-4 flex items-center justify-between">
@@ -866,31 +778,17 @@
       <form id="add-member-form" class="p-5 space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Full Name *</label>
-          <input
-            id="new-member-name"
-            type="text"
-            required
-            placeholder="e.g., Tanvir Ahmed"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold"
-          />
+          <input id="new-member-name" type="text" required placeholder="e.g., Tanvir Ahmed" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Login Email (Optional)</label>
-            <input
-              id="new-member-email"
-              type="email"
-              placeholder="tanvir@flat6b.com"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm"
-            />
+            <input id="new-member-email" type="email" placeholder="tanvir@flat6b.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Access Role</label>
-            <select
-              id="new-member-role"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold"
-            >
+            <select id="new-member-role" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold">
               <option value="member">Member</option>
               <option value="manager">Manager</option>
             </select>
@@ -900,31 +798,13 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Initial Deposit (৳)</label>
-            <input
-              id="new-member-deposit"
-              type="number"
-              min="0"
-              step="any"
-              value="0"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-bold"
-            />
+            <input id="new-member-deposit" type="number" min="0" step="any" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-bold" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Fixed Cost Share (৳)</label>
-            <input
-              id="new-member-fixed"
-              type="number"
-              min="0"
-              step="any"
-              value="0"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-bold"
-            />
+            <input id="new-member-fixed" type="number" min="0" step="any" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-bold" />
           </div>
         </div>
-
-        <p class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-          This adds a new column in <strong>Daily Meals</strong> (starting at 0), adds the member to <strong>Summary</strong> & dropdowns, and records any initial deposit automatically.
-        </p>
 
         <div class="flex items-center gap-2 pt-1">
           <button type="button" onclick="closeAddMemberModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50">Cancel</button>
@@ -937,9 +817,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 4: DELETE MEMBER CONFIRMATION (MANAGER ONLY)                    -->
-  <!-- ===================================================================== -->
+  <!-- 4. Delete Member -->
   <div id="delete-member-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
       <div class="bg-rose-600 text-white px-5 py-4 flex items-center justify-between">
@@ -987,10 +865,6 @@
           </div>
         </label>
 
-        <p class="text-[11px] text-slate-500">
-          Removing this member deletes their row from <strong>Summary</strong>, deletes their meal column from <strong>Daily Meals</strong>, and recalculates the meal rate across remaining members.
-        </p>
-
         <div class="flex items-center gap-2 pt-1">
           <button type="button" onclick="closeDeleteMemberModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50">Cancel</button>
           <button type="button" onclick="confirmDeleteMember()" class="w-2/3 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md flex items-center justify-center gap-1.5">
@@ -1002,9 +876,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 5: ARCHIVE & START NEW MONTH (MANAGER ONLY)                     -->
-  <!-- ===================================================================== -->
+  <!-- 5. Archive & Start New Month -->
   <div id="new-month-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
       <div class="bg-brand-600 text-white px-5 py-4 flex items-center justify-between">
@@ -1014,7 +886,7 @@
           </div>
           <div>
             <h3 class="font-extrabold text-base leading-tight">Archive & Start New Month</h3>
-            <p class="text-[11px] text-emerald-100">Manager Only • Saves current month & resets fresh</p>
+            <p class="text-[11px] text-emerald-100">Manager Only • Saves current month & resets all sections</p>
           </div>
         </div>
         <button onclick="closeNewMonthModal()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition">
@@ -1026,22 +898,17 @@
         <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-brand-900 space-y-1">
           <div class="font-bold">Current Active Month: <span id="nm-current-month-label" class="underline">December 2026</span></div>
           <p class="text-slate-600 text-[11px]">
-            All meals, bazar trips, deposits, and balances for this month will be saved into <strong>Monthly History</strong> so anyone can view them anytime.
+            All meals, bazar trips, deposits, fixed costs, and balances for this month will be saved into <strong>Monthly History</strong>.
           </p>
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">New Month (YYYY-MM)</label>
-          <input
-            id="nm-target-month"
-            type="month"
-            required
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-bold"
-          />
+          <input id="nm-target-month" type="month" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-bold" />
         </div>
 
         <p class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-          For the new month, daily meals start at <strong>0</strong>, bazar list starts at <strong>৳0.00</strong>, and deposits start fresh for the new month while keeping your messmate roster intact.
+          For the new month, <strong>Summary</strong> (fixed costs & balances = ৳0.00), <strong>Bazar List</strong> (৳0.00), <strong>Daily Meals</strong> (0.0), and <strong>Deposits</strong> (৳0.00) all reset fresh while keeping your messmate roster intact.
         </p>
 
         <div class="flex items-center gap-2 pt-1">
@@ -1056,19 +923,12 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- APPLICATION LOGIC & GOOGLE SHEETS DATA STORE                          -->
+  <!-- APPLICATION LOGIC                                                     -->
   <!-- ===================================================================== -->
   <script>
-    /**
-     * =========================================================================
-     * 1. CONFIGURE YOUR PREDEFINED MESSMATE EMAILS & ROLES HERE
-     *    - role: 'manager' -> Can view all + edit Bazar, Meals, Deposits, Fixed Cost, Members, Months
-     *    - role: 'member'  -> Can view all + Add Daily Bazar ONLY
-     * =========================================================================
-     */
     const DEFAULT_ALLOWED_USERS = {
       "rajib.das4445@gmail.com":    { name: "Rajib Das",   role: "manager", avatar: "R" },
-      "banikapon7@gmail.com":     { name: "Apon Banik",  role: "member",  avatar: "A" },
+      "banikapon7@gmail.com":       { name: "Apon Banik",  role: "member",  avatar: "A" },
       "bishal.paul2016@gmail.com":  { name: "Bishal Paul", role: "member",  avatar: "B" },
       "swapnoswpn@gmail.com":       { name: "Subrata",     role: "member",  avatar: "S" }
     };
@@ -1078,7 +938,7 @@
       DATA: "flat6b_mess_data_v2",
       API_URL: "flat6b_apps_script_url_v1",
       CUSTOM_USERS: "flat6b_custom_users_v1",
-      PENDING_QUEUE: "flat6b_pending_sheet_queue_v1"
+      PENDING_QUEUE: "flat6b_pending_queue_v1"
     };
 
     function getAllowedUsers() {
@@ -1142,11 +1002,6 @@
       return `${months[mIdx]} ${yStr}`;
     }
 
-    /**
-     * =========================================================================
-     * 2. DEFAULT DATA (Pre-loaded with your exact Flat 6B December 2026 Sheet)
-     * =========================================================================
-     */
     const DEFAULT_MESS_DATA = {
       activeMonth: "2026-12",
       monthlyArchives: {},
@@ -1258,7 +1113,6 @@
       ]
     };
 
-    // State
     let currentUser = null;
     let messData = loadLocalData();
     let viewingMonth = messData.activeMonth || "2026-12";
@@ -1290,11 +1144,6 @@
       };
     }
 
-    /**
-     * =========================================================================
-     * 3. AUTHENTICATION & PERSISTENT SESSION
-     * =========================================================================
-     */
     function initAuth() {
       const allowedUsers = getAllowedUsers();
       const savedUserJson = localStorage.getItem(STORAGE_KEYS.USER);
@@ -1366,13 +1215,10 @@
       document.getElementById("login-screen").classList.add("hidden");
       document.getElementById("app-shell").classList.remove("hidden");
 
-      // Update User Badges
       document.getElementById("user-avatar").textContent = currentUser.avatar;
       document.getElementById("user-display-name").textContent = currentUser.name;
       document.getElementById("mobile-user-name").textContent = currentUser.name;
-
-      const roleText = isManager() ? "Manager" : "Member";
-      document.getElementById("user-role-label").textContent = roleText;
+      document.getElementById("user-role-label").textContent = isManager() ? "Manager" : "Member";
 
       const mobileBadge = document.getElementById("mobile-role-badge");
       mobileBadge.textContent = isManager() ? "Manager" : "Member";
@@ -1380,7 +1226,6 @@
         ? "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400 text-brand-950"
         : "px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white";
 
-      // Role-based UI visibility
       const managerAccess = isManager();
       const archivedView = isViewingArchive();
       document.getElementById("btn-quick-deposit").style.display = (managerAccess && !archivedView) ? "inline-flex" : "none";
@@ -1389,7 +1234,6 @@
       document.getElementById("summary-add-member-btn").style.display = (managerAccess && !archivedView) ? "inline-flex" : "none";
       document.getElementById("header-new-month-btn").style.display = managerAccess ? "inline-flex" : "none";
 
-      // Restrict Sheet API navigation & view strictly to Manager role
       const desktopApiNav = document.getElementById("desktop-nav-api");
       const mobileApiNav = document.getElementById("mobile-nav-api");
       const setupSection = document.getElementById("tab-setup");
@@ -1415,28 +1259,19 @@
           ? "Logged in as Manager — you can start new months, add/remove members, add bazar, update meals, and record deposits."
           : "Logged in as Member — you can view all mess calculations and add your daily bazar expenses.";
 
-      // Load saved API URL into Setup input
       const savedUrl = localStorage.getItem(STORAGE_KEYS.API_URL) || "";
       document.getElementById("apps-script-url").value = savedUrl;
       updateSyncBadge();
-
-      // Populate Backend Script Code preview (Manager only)
       renderSheetApi();
 
       switchTab("summary");
       renderAll();
 
-      // If live URL is configured, fetch fresh sheet state
       if (savedUrl) {
-        syncWithGoogleSheet(false);
+        flushPendingQueue().then(() => syncWithGoogleSheet(false));
       }
     }
 
-    /**
-     * =========================================================================
-     * 4. STORAGE, MONTH ARCHIVE & CALCULATIONS ENGINE
-     * =========================================================================
-     */
     function loadLocalData() {
       const saved = localStorage.getItem(STORAGE_KEYS.DATA);
       if (saved) {
@@ -1447,6 +1282,10 @@
           if (!Array.isArray(parsed.members) || parsed.members.length === 0) {
             parsed.members = Object.keys(parsed.fixedCosts || DEFAULT_MESS_DATA.fixedCosts);
           }
+          if (!parsed.fixedCosts) parsed.fixedCosts = {};
+          if (!Array.isArray(parsed.bazarTrips)) parsed.bazarTrips = [];
+          if (!Array.isArray(parsed.dailyMeals)) parsed.dailyMeals = [];
+          if (!Array.isArray(parsed.deposits)) parsed.deposits = [];
           return parsed;
         } catch (e) {
           console.error("Failed to parse saved mess data", e);
@@ -1457,6 +1296,19 @@
 
     function saveLocalData() {
       localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(messData));
+    }
+
+    function getPendingQueue() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.PENDING_QUEUE) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function savePendingQueue(q) {
+      localStorage.setItem(STORAGE_KEYS.PENDING_QUEUE, JSON.stringify(q));
+      updateSyncBadge();
     }
 
     function renderMonthControls() {
@@ -1541,7 +1393,7 @@
       document.getElementById("new-month-modal").classList.add("hidden");
     }
 
-    document.getElementById("new-month-form").addEventListener("submit", function (e) {
+    document.getElementById("new-month-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!isManager()) return;
 
@@ -1559,9 +1411,8 @@
       const members = getMembers();
       const currentMetrics = computeMessMetrics();
 
-      // 1. Save full snapshot of the finishing month into monthlyArchives
       if (!messData.monthlyArchives) messData.monthlyArchives = {};
-      messData.monthlyArchives[currentYM] = {
+      const archiveSnapshot = {
         month: currentYM,
         archivedAt: new Date().toISOString(),
         members: [...members],
@@ -1578,11 +1429,11 @@
           breakdown: currentMetrics.breakdown
         }
       };
+      messData.monthlyArchives[currentYM] = archiveSnapshot;
 
-      // 2. Reset active records for the new month while keeping members & fixed costs
       const resetFixed = {};
       members.forEach(m => {
-        resetFixed[m] = Number((messData.fixedCosts && messData.fixedCosts[m]) || 0);
+        resetFixed[m] = 0;
       });
 
       messData.activeMonth = nextYM;
@@ -1598,14 +1449,15 @@
       closeNewMonthModal();
       showAppShell();
 
-      pushChangeToSheet({
+      await pushChangeToSheet({
         action: "startNewMonth",
         fromMonth: currentYM,
         toMonth: nextYM,
-        archiveSnapshot: messData.monthlyArchives[currentYM]
+        members,
+        archiveSnapshot
       });
 
-      showToast(`Archived ${formatMonthLabel(currentYM)} and started ${formatMonthLabel(nextYM)} fresh!`, "success");
+      showToast(`Archived ${formatMonthLabel(currentYM)} and reset all sections for ${formatMonthLabel(nextYM)}!`, "success");
     });
 
     function syncMemberDropdowns() {
@@ -1631,7 +1483,6 @@
       const viewState = getActiveMonthRecords();
       const members = viewState.members && viewState.members.length ? viewState.members : getMembers();
 
-      // 1. Member Meals
       const memberMeals = {};
       members.forEach(m => { memberMeals[m] = 0; });
       let totalMeals = 0;
@@ -1644,18 +1495,15 @@
         });
       });
 
-      // 2. Total Bazar Cost
       let totalBazar = 0;
       viewState.bazarTrips.forEach(trip => {
-        trip.items.forEach(item => {
+        (trip.items || []).forEach(item => {
           totalBazar += Number(item.price || 0);
         });
       });
 
-      // 3. Meal Rate
       const mealRate = totalMeals > 0 ? totalBazar / totalMeals : 0;
 
-      // 4. Member Deposits
       const memberDeposits = {};
       members.forEach(m => { memberDeposits[m] = 0; });
       let totalDeposit = 0;
@@ -1667,10 +1515,8 @@
         totalDeposit += amt;
       });
 
-      // 5. Mess Balance
       const messBalance = totalDeposit - totalBazar;
 
-      // 6. Member Breakdown
       let dueCount = 0;
       const breakdown = members.map(member => {
         const meals = memberMeals[member] || 0;
@@ -1702,11 +1548,6 @@
       };
     }
 
-    /**
-     * =========================================================================
-     * 5. RENDERING ALL TABS
-     * =========================================================================
-     */
     function renderAll() {
       renderMonthControls();
       syncMemberDropdowns();
@@ -1730,47 +1571,38 @@
       const dt = new Date(Number(y), Number(m) - 1, Number(d));
       const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
       return {
-        short: `${d} ${months[Number(m) - 1]}, ${y}`,
-        day: days[dt.getDay()]
+        short: `${d} ${months[(Number(m) || 1) - 1]}, ${y}`,
+        day: days[dt.getDay()] || ""
       };
     }
 
     function renderSummary(metrics) {
-      const totalMealsEl = document.getElementById("kpi-total-meals");
-      const bazarCostEl = document.getElementById("kpi-bazar-cost");
-      const mealRateEl = document.getElementById("kpi-meal-rate");
-      const totalDepositEl = document.getElementById("kpi-total-deposit");
-      const messBalanceEl = document.getElementById("kpi-mess-balance");
-
-      if (totalMealsEl) totalMealsEl.textContent = metrics.totalMeals.toFixed(1);
-      if (bazarCostEl) bazarCostEl.textContent = formatBDT(metrics.totalBazar);
-      if (mealRateEl) mealRateEl.textContent = formatBDT(metrics.mealRate);
-      if (totalDepositEl) totalDepositEl.textContent = formatBDT(metrics.totalDeposit);
-      if (messBalanceEl) messBalanceEl.textContent = formatBDT(metrics.messBalance);
+      document.getElementById("kpi-total-meals").textContent = metrics.totalMeals.toFixed(1);
+      document.getElementById("kpi-bazar-cost").textContent = formatBDT(metrics.totalBazar);
+      document.getElementById("kpi-meal-rate").textContent = formatBDT(metrics.mealRate);
+      document.getElementById("kpi-total-deposit").textContent = formatBDT(metrics.totalDeposit);
+      document.getElementById("kpi-mess-balance").textContent = formatBDT(metrics.messBalance);
 
       const balCard = document.getElementById("kpi-balance-card");
       const balIconWrap = document.getElementById("kpi-balance-icon-wrap");
+      const messBalanceEl = document.getElementById("kpi-mess-balance");
       const balSub = document.getElementById("kpi-balance-sub");
-      if (balCard && balIconWrap && messBalanceEl && balSub) {
-        if (metrics.messBalance >= 0) {
-          balCard.className = "col-span-2 rounded-2xl p-3.5 bg-emerald-50/80 border border-emerald-200 text-center";
-          balIconWrap.className = "w-8 h-8 rounded-xl bg-emerald-100 text-brand-700 flex items-center justify-center mx-auto mb-1.5";
-          messBalanceEl.className = "text-lg sm:text-xl font-extrabold text-brand-700";
-          balSub.className = "text-[11px] font-bold uppercase tracking-wider text-brand-700 mt-0.5";
-          balSub.textContent = "Mess Balance • Surplus";
-        } else {
-          balCard.className = "col-span-2 rounded-2xl p-3.5 bg-rose-50/80 border border-rose-200 text-center";
-          balIconWrap.className = "w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto mb-1.5";
-          messBalanceEl.className = "text-lg sm:text-xl font-extrabold text-rose-700";
-          balSub.className = "text-[11px] font-bold uppercase tracking-wider text-rose-600 mt-0.5";
-          balSub.textContent = "Mess Balance • Deficit";
-        }
+      if (metrics.messBalance >= 0) {
+        balCard.className = "col-span-2 rounded-2xl p-3.5 bg-emerald-50/80 border border-emerald-200 text-center";
+        balIconWrap.className = "w-8 h-8 rounded-xl bg-emerald-100 text-brand-700 flex items-center justify-center mx-auto mb-1.5";
+        messBalanceEl.className = "text-lg sm:text-xl font-extrabold text-brand-700";
+        balSub.className = "text-[11px] font-bold uppercase tracking-wider text-brand-700 mt-0.5";
+        balSub.textContent = "Mess Balance • Surplus";
+      } else {
+        balCard.className = "col-span-2 rounded-2xl p-3.5 bg-rose-50/80 border border-rose-200 text-center";
+        balIconWrap.className = "w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto mb-1.5";
+        messBalanceEl.className = "text-lg sm:text-xl font-extrabold text-rose-700";
+        balSub.className = "text-[11px] font-bold uppercase tracking-wider text-rose-600 mt-0.5";
+        balSub.textContent = "Mess Balance • Deficit";
       }
 
-      const dueCountBadge = document.getElementById("due-count-badge");
-      if (dueCountBadge) dueCountBadge.textContent = `${metrics.dueCount} Due`;
+      document.getElementById("due-count-badge").textContent = `${metrics.dueCount} Due`;
 
-      // Render Personal "My Summary" Card for Currently Logged-In User
       const myRecord = currentUser
         ? metrics.breakdown.find(b => b.member === currentUser.name) || metrics.breakdown[0]
         : null;
@@ -1807,7 +1639,6 @@
         }
       }
 
-      // Render Member Breakdown Cards
       const grid = document.getElementById("member-cards-grid");
       const canDeleteAny = isManager() && !isViewingArchive() && metrics.breakdown.length > 1;
       const palette = ["bg-emerald-600", "bg-lime-600", "bg-amber-600", "bg-cyan-600", "bg-indigo-600", "bg-teal-600"];
@@ -1872,20 +1703,6 @@
       }).join("");
     }
 
-    function updateFixedCost(member, val) {
-      if (!isManager() || isViewingArchive()) return;
-      messData.fixedCosts[member] = Math.max(0, Number(val) || 0);
-      saveLocalData();
-      renderAll();
-      pushChangeToSheet({ action: "updateFixedCost", month: messData.activeMonth, member, amount: messData.fixedCosts[member] });
-      showToast(`Updated ${member}'s fixed cost to ৳${messData.fixedCosts[member]}`, "success");
-    }
-
-    /**
-     * =========================================================================
-     * 6. BAZAR LIST (ACCORDION BY DATE + MULTI-ITEM MODAL)
-     * =========================================================================
-     */
     function setBazarFilter(filter) {
       currentBazarFilter = filter;
       document.querySelectorAll(".bfilter-btn").forEach(btn => {
@@ -1925,7 +1742,7 @@
       const viewState = getActiveMonthRecords();
       const filtered = viewState.bazarTrips
         .filter(t => currentBazarFilter === "ALL" || t.status === currentBazarFilter)
-        .sort((a, b) => b.date.localeCompare(a.date));
+        .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 
       const container = document.getElementById("bazar-accordion-list");
       if (filtered.length === 0) {
@@ -1943,13 +1760,13 @@
       container.innerHTML = filtered.map(trip => {
         const isOpen = expandedTrips.has(trip.id);
         const dateInfo = formatDateNice(trip.date);
-        const tripSubtotal = trip.items.reduce((acc, it) => acc + Number(it.price || 0), 0);
+        const items = trip.items || [];
+        const tripSubtotal = items.reduce((acc, it) => acc + Number(it.price || 0), 0);
         const isDeposited = trip.status === "Deposited";
         const shopperRoleLabel = getMemberRoleLabel(trip.shopper);
 
         return `
           <div class="bg-white rounded-2xl card-shadow border border-slate-100 overflow-hidden">
-            <!-- Clickable Date Summary Header -->
             <div
               onclick="toggleTripAccordion('${trip.id}')"
               class="p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/80 transition select-none"
@@ -1957,7 +1774,7 @@
               <div>
                 <div class="flex items-center gap-2">
                   <h3 class="font-extrabold text-slate-900 text-base">${dateInfo.short}</h3>
-                  <span class="text-[11px] font-semibold text-slate-400">• ${trip.items.length} item(s)</span>
+                  <span class="text-[11px] font-semibold text-slate-400">• ${items.length} item(s)</span>
                 </div>
                 <p class="text-xs text-slate-500 mt-0.5">${dateInfo.day} • Shopper: <strong class="text-slate-700">${trip.shopper}</strong> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 ml-1">${shopperRoleLabel}</span></p>
               </div>
@@ -1972,7 +1789,6 @@
               </div>
             </div>
 
-            <!-- Expanded Item Breakdown -->
             ${isOpen ? `
               <div class="border-t border-slate-100 bg-slate-50/50 px-4 py-3.5 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
@@ -2008,7 +1824,7 @@
                 </div>
 
                 <div class="space-y-2">
-                  ${trip.items.map(item => `
+                  ${items.map(item => `
                     <div class="flex items-center justify-between text-sm py-1 px-2 rounded-lg bg-white border border-slate-100">
                       <div class="flex items-center gap-2 text-slate-700">
                         <span class="text-slate-400 text-xs">↳</span>
@@ -2055,7 +1871,6 @@
       showToast("Bazar trip removed.", "info");
     }
 
-    // Modal Logic for Add Daily Bazar
     function openBazarModal() {
       if (isViewingArchive()) {
         showToast("Switch back to the active month to add new bazar trips.", "info");
@@ -2127,7 +1942,7 @@
       document.getElementById("modal-trip-subtotal").textContent = formatBDT(sum);
     }
 
-    document.getElementById("bazar-form").addEventListener("submit", function (e) {
+    document.getElementById("bazar-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       if (isViewingArchive()) return;
       const date = document.getElementById("bazar-date").value;
@@ -2165,22 +1980,16 @@
       renderAll();
 
       const tripTotal = items.reduce((s, i) => s + i.price, 0);
-      pushChangeToSheet({ action: "addBazar", month: messData.activeMonth, trip: newTrip });
+      await pushChangeToSheet({ action: "addBazar", month: messData.activeMonth, trip: newTrip });
       showToast(`Saved ${items.length} bazar item(s) totaling ৳${tripTotal.toFixed(0)}!`, "success");
     });
 
-    /**
-     * =========================================================================
-     * 7. DAILY MEALS MATRIX (MANAGER EDITABLE / MEMBER READ-ONLY)
-     * =========================================================================
-     */
     function renderMealsTable() {
       const viewState = getActiveMonthRecords();
       const members = viewState.members && viewState.members.length ? viewState.members : getMembers();
       const showActiveOnly = document.getElementById("show-active-days-only").checked;
       const canEdit = isManager() && !isViewingArchive();
 
-      // Dynamic Table Header
       const headRow = document.getElementById("meals-table-head-row");
       if (headRow) {
         headRow.innerHTML = `
@@ -2191,7 +2000,6 @@
         `;
       }
 
-      // Member Monthly Totals Cards
       const totals = {};
       members.forEach(m => { totals[m] = 0; });
       viewState.dailyMeals.forEach(r => {
@@ -2261,9 +2069,7 @@
               `;
             }).join("")}
             <td class="py-3 px-4 text-right font-extrabold text-slate-900 text-xs sm:text-sm whitespace-nowrap">
-              <div class="inline-flex items-center justify-end gap-2">
-                <span>${dailySum.toFixed(1)}</span>
-              </div>
+              <span>${dailySum.toFixed(1)}</span>
             </td>
             <td class="py-3 px-3 text-right whitespace-nowrap">
               ${canEdit ? `
@@ -2285,7 +2091,7 @@
       }).join("");
     }
 
-    function submitDayMeals(dateStr, mode = "update") {
+    async function submitDayMeals(dateStr, mode = "update") {
       if (!isManager() || isViewingArchive()) {
         showToast("Only the Mess Manager can add or update daily meals in the active month.", "error");
         return;
@@ -2306,9 +2112,9 @@
       saveLocalData();
       renderAll();
 
-      members.forEach(m => {
-        pushChangeToSheet({ action: "updateMeal", month: messData.activeMonth, date: dateStr, member: m, meals: dayMeals[m] });
-      });
+      for (const m of members) {
+        await pushChangeToSheet({ action: "updateMeal", month: messData.activeMonth, date: dateStr, member: m, meals: dayMeals[m] });
+      }
 
       const dInfo = formatDateNice(dateStr);
       const verb = mode === "add" ? "Added" : "Updated";
@@ -2327,11 +2133,6 @@
       pushChangeToSheet({ action: "updateMeal", month: messData.activeMonth, date: dateStr, member, meals: nextVal });
     }
 
-    /**
-     * =========================================================================
-     * 8. DEPOSITS LEDGER (MANAGER ADD / MEMBER READ-ONLY)
-     * =========================================================================
-     */
     function renderDeposits(metrics = computeMessMetrics()) {
       document.getElementById("deposits-total-badge").textContent = `Total: ${formatBDT(metrics.totalDeposit)}`;
 
@@ -2346,7 +2147,7 @@
       const filterMember = document.getElementById("deposit-member-filter").value;
       const list = viewState.deposits
         .filter(d => filterMember === "ALL" || d.member === filterMember)
-        .sort((a, b) => b.date.localeCompare(a.date));
+        .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 
       document.getElementById("deposit-list-body").innerHTML = list.length === 0
         ? `<div class="p-6 text-center text-xs text-slate-500">No deposit transactions recorded for ${formatMonthLabel(viewingMonth)}.</div>`
@@ -2357,19 +2158,19 @@
             <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
               <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold text-sm flex items-center justify-center">
-                  ${dep.member.charAt(0)}
+                  ${String(dep.member || "?").charAt(0)}
                 </div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="font-bold text-sm text-slate-900">${dep.member}</span>
                     <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${depRoleLabel}</span>
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${dep.method}</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${dep.method || "Cash"}</span>
                   </div>
                   <p class="text-xs text-slate-500 mt-0.5">${dInfo.short}${dep.notes ? " • " + dep.notes : ""}</p>
                 </div>
               </div>
               <div class="text-right">
-                <div class="font-extrabold text-brand-700 text-sm">+৳${Number(dep.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}</div>
+                <div class="font-extrabold text-brand-700 text-sm">+৳${Number(dep.amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}</div>
               </div>
             </div>
           `;
@@ -2393,7 +2194,7 @@
       document.getElementById("deposit-modal").classList.add("hidden");
     }
 
-    document.getElementById("deposit-form").addEventListener("submit", function (e) {
+    document.getElementById("deposit-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!isManager() || isViewingArchive()) return;
 
@@ -2410,15 +2211,10 @@
       saveLocalData();
       closeDepositModal();
       renderAll();
-      pushChangeToSheet({ action: "addDeposit", month: messData.activeMonth, deposit: newDep });
+      await pushChangeToSheet({ action: "addDeposit", month: messData.activeMonth, deposit: newDep });
       showToast(`Recorded ৳${newDep.amount} deposit for ${newDep.member}!`, "success");
     });
 
-    /**
-     * =========================================================================
-     * 8B. ADD & DELETE MEMBER MANAGEMENT (MANAGER ONLY)
-     * =========================================================================
-     */
     function openAddMemberModal() {
       if (!isManager() || isViewingArchive()) {
         showToast("Only the Mess Manager can add new members in the active month.", "error");
@@ -2437,7 +2233,7 @@
       document.getElementById("add-member-modal").classList.add("hidden");
     }
 
-    document.getElementById("add-member-form").addEventListener("submit", function (e) {
+    document.getElementById("add-member-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!isManager() || isViewingArchive()) return;
 
@@ -2458,17 +2254,14 @@
         return;
       }
 
-      // 1. Add to active members roster & fixed costs
       messData.members = [...members, name];
       messData.fixedCosts[name] = fixedCost;
 
-      // 2. Initialize 0 meals across all existing days
       messData.dailyMeals.forEach(row => {
         if (!row.meals) row.meals = {};
         row.meals[name] = 0;
       });
 
-      // 3. Save optional login credentials
       if (email) {
         let custom = {};
         try {
@@ -2480,7 +2273,6 @@
         localStorage.setItem(STORAGE_KEYS.CUSTOM_USERS, JSON.stringify(custom));
       }
 
-      // 4. Record initial deposit if > 0
       let initialDepObj = null;
       if (initialDeposit > 0) {
         const activeYM = messData.activeMonth || "2026-12";
@@ -2500,7 +2292,7 @@
       closeAddMemberModal();
       renderAll();
 
-      pushChangeToSheet({
+      await pushChangeToSheet({
         action: "addMember",
         month: messData.activeMonth,
         member: name,
@@ -2548,31 +2340,27 @@
       document.getElementById("delete-member-modal").classList.add("hidden");
     }
 
-    function confirmDeleteMember() {
+    async function confirmDeleteMember() {
       if (!isManager() || isViewingArchive() || !pendingDeleteMember) return;
 
       const target = pendingDeleteMember;
       const removeDeposits = document.getElementById("del-remove-deposits").checked;
 
-      // 1. Remove from active members & fixedCosts
       messData.members = getMembers().filter(m => m !== target);
       if (messData.fixedCosts) {
         delete messData.fixedCosts[target];
       }
 
-      // 2. Remove member key from dailyMeals rows
       messData.dailyMeals.forEach(row => {
         if (row.meals && row.meals[target] !== undefined) {
           delete row.meals[target];
         }
       });
 
-      // 3. Optionally remove deposit history for this member
       if (removeDeposits) {
         messData.deposits = messData.deposits.filter(d => d.member !== target);
       }
 
-      // 4. Remove from custom login list if present
       try {
         const custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_USERS) || "{}");
         Object.keys(custom).forEach(em => {
@@ -2587,7 +2375,7 @@
       closeDeleteMemberModal();
       renderAll();
 
-      pushChangeToSheet({
+      await pushChangeToSheet({
         action: "deleteMember",
         month: messData.activeMonth,
         member: target,
@@ -2597,11 +2385,6 @@
       showToast(`Removed ${target} and recalculated mess balances.`, "info");
     }
 
-    /**
-     * =========================================================================
-     * 9. NAVIGATION & GOOGLE APPS SCRIPT LIVE SYNC BRIDGE
-     * =========================================================================
-     */
     function renderSheetApi() {
       const setupSection = document.getElementById("tab-setup");
       if (!isManager()) {
@@ -2637,7 +2420,6 @@
         renderSheetApi();
       }
 
-      // Desktop nav styling
       document.querySelectorAll(".nav-btn").forEach(btn => {
         if (btn.dataset.nav === normalizedTab) {
           btn.className = "nav-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-brand-700 shadow-xs transition flex items-center gap-1";
@@ -2646,7 +2428,6 @@
         }
       });
 
-      // Mobile nav styling
       document.querySelectorAll(".nav-btn-mobile").forEach(btn => {
         if (btn.dataset.nav === normalizedTab) {
           btn.className = "nav-btn-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-extrabold text-brand-600 bg-emerald-50";
@@ -2668,142 +2449,35 @@
       }
       localStorage.setItem(STORAGE_KEYS.API_URL, url);
       updateSyncBadge();
-      syncWithGoogleSheet(true);
+      flushPendingQueue().then(() => syncWithGoogleSheet(true));
     }
 
     function updateSyncBadge() {
       const url = localStorage.getItem(STORAGE_KEYS.API_URL);
+      const pending = getPendingQueue().length;
       const badge = document.getElementById("sync-badge");
-      const queue = getPendingQueue();
+      if (!badge) return;
       if (url) {
-        if (queue.length > 0) {
-          badge.textContent = `Live Sheet (${queue.length} queued)`;
-          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/25 text-amber-100 border border-amber-300/40";
-        } else {
-          badge.textContent = "Live Google Sheet";
-          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/25 text-emerald-100 border border-emerald-300/40";
-        }
+        badge.textContent = pending > 0 ? `Live Sheet (${pending} queued)` : "Live Google Sheet";
+        badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/25 text-emerald-100 border border-emerald-300/40";
       } else {
         badge.textContent = "Local Sync Mode";
         badge.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30";
       }
     }
 
-    function getPendingQueue() {
-      try {
-        const q = JSON.parse(localStorage.getItem(STORAGE_KEYS.PENDING_QUEUE) || "[]");
-        return Array.isArray(q) ? q : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function setPendingQueue(queue) {
-      localStorage.setItem(STORAGE_KEYS.PENDING_QUEUE, JSON.stringify(queue));
-      updateSyncBadge();
-    }
-
-    function enqueueSheetAction(payload) {
-      const queue = getPendingQueue();
-      queue.push({
-        ...payload,
-        _queuedAt: Date.now(),
-        userEmail: currentUser ? currentUser.email : "",
-        userName: currentUser ? currentUser.name : ""
+    async function sendPayloadOnce(url, payload) {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        keepalive: true,
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          ...payload,
+          userEmail: currentUser ? currentUser.email : "",
+          userName: currentUser ? currentUser.name : ""
+        })
       });
-      setPendingQueue(queue);
-    }
-
-    function mergeSheetStateWithLocal(sheetData) {
-      const safeData = sheetData || {};
-      const incomingMembers = Array.isArray(safeData.members) && safeData.members.length > 0
-        ? safeData.members
-        : (Object.keys(safeData.fixedCosts || {}).length > 0 ? Object.keys(safeData.fixedCosts) : getMembers());
-
-      const incomingFixed = { ...(safeData.fixedCosts || {}) };
-      incomingMembers.forEach(m => {
-        if (incomingFixed[m] === undefined) {
-          incomingFixed[m] = Number((messData.fixedCosts && messData.fixedCosts[m]) || 0);
-        }
-      });
-
-      const activeMonth = safeData.activeMonth || messData.activeMonth || "2026-12";
-      const mergedArchives = {
-        ...(messData.monthlyArchives || {}),
-        ...(safeData.monthlyArchives || {})
-      };
-
-      // Merge Daily Meals
-      const sheetMeals = Array.isArray(safeData.dailyMeals) ? safeData.dailyMeals : [];
-      const localMealsByDate = {};
-      (messData.dailyMeals || []).forEach(r => {
-        if (r && r.date) localMealsByDate[r.date] = r;
-      });
-
-      const mergedMeals = sheetMeals.length > 0
-        ? sheetMeals.map(sRow => {
-            const lRow = localMealsByDate[sRow.date];
-            const mealsMap = {};
-            incomingMembers.forEach(m => {
-              const sVal = Number((sRow.meals && sRow.meals[m]) || 0);
-              const lVal = lRow && lRow.meals ? Number(lRow.meals[m] || 0) : 0;
-              mealsMap[m] = (lRow && lRow.saved && sVal === 0 && lVal > 0) ? lVal : sVal;
-            });
-            return {
-              date: sRow.date,
-              meals: mealsMap,
-              saved: Boolean(lRow && lRow.saved) || Object.values(mealsMap).some(v => v > 0)
-            };
-          })
-        : (messData.dailyMeals || []);
-
-      // Merge Bazar Trips
-      const incomingTrips = Array.isArray(safeData.bazarTrips) ? safeData.bazarTrips : [];
-      const localTrips = Array.isArray(messData.bazarTrips) ? messData.bazarTrips : [];
-      const recentLocalTrips = localTrips.filter(lt => {
-        if (!lt || !String(lt.id || "").startsWith("trip-")) return false;
-        const ts = Number(String(lt.id).replace("trip-", "")) || 0;
-        const isRecent = ts > 1700000000000 && (Date.now() - ts) < 120000;
-        if (!isRecent) return false;
-        const ltTotal = (lt.items || []).reduce((s, it) => s + Number(it.price || 0), 0);
-        const alreadyInSheet = incomingTrips.some(st => {
-          const stTotal = (st.items || []).reduce((s, it) => s + Number(it.price || 0), 0);
-          return st.date === lt.date && st.shopper === lt.shopper && Math.abs(stTotal - ltTotal) < 0.01;
-        });
-        return !alreadyInSheet;
-      });
-      const mergedTrips = [...recentLocalTrips, ...incomingTrips];
-
-      // Merge Deposits
-      const incomingDeposits = Array.isArray(safeData.deposits) ? safeData.deposits : [];
-      const localDeposits = Array.isArray(messData.deposits) ? messData.deposits : [];
-      const recentLocalDeposits = localDeposits.filter(ld => {
-        if (!ld || !String(ld.id || "").startsWith("dep-")) return false;
-        const parts = String(ld.id).split("-");
-        const ts = Number(parts[1]) || 0;
-        const isRecent = ts > 1700000000000 && (Date.now() - ts) < 120000;
-        if (!isRecent) return false;
-        const alreadyInSheet = incomingDeposits.some(sd =>
-          sd.date === ld.date &&
-          sd.member === ld.member &&
-          Math.abs(Number(sd.amount || 0) - Number(ld.amount || 0)) < 0.01 &&
-          String(sd.notes || "") === String(ld.notes || "")
-        );
-        return !alreadyInSheet;
-      });
-      const mergedDeposits = [...recentLocalDeposits, ...incomingDeposits];
-
-      return {
-        ...messData,
-        ...safeData,
-        activeMonth,
-        monthlyArchives: mergedArchives,
-        members: incomingMembers,
-        fixedCosts: incomingFixed,
-        dailyMeals: mergedMeals,
-        bazarTrips: mergedTrips,
-        deposits: mergedDeposits
-      };
     }
 
     async function flushPendingQueue() {
@@ -2812,21 +2486,31 @@
       if (!url || queue.length === 0) return;
 
       const remaining = [];
-      for (let i = 0; i < queue.length; i++) {
-        const item = queue[i];
+      for (const item of queue) {
         try {
-          await fetch(url, {
-            method: "POST",
-            mode: "no-cors",
-            keepalive: true,
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(item)
-          });
+          await sendPayloadOnce(url, item);
         } catch (err) {
           remaining.push(item);
         }
       }
-      setPendingQueue(remaining);
+      savePendingQueue(remaining);
+    }
+
+    async function pushChangeToSheet(payload) {
+      const url = localStorage.getItem(STORAGE_KEYS.API_URL);
+      if (!url) return;
+
+      const queue = getPendingQueue();
+      queue.push(payload);
+      savePendingQueue(queue);
+
+      try {
+        await sendPayloadOnce(url, payload);
+        const updated = getPendingQueue().filter(x => x !== payload);
+        savePendingQueue(updated);
+      } catch (err) {
+        console.error("Queued change for retry:", err);
+      }
     }
 
     async function syncWithGoogleSheet(notifyUser = false) {
@@ -2842,53 +2526,38 @@
 
       try {
         await flushPendingQueue();
-        const cacheBuster = `_t=${Date.now()}`;
         const sep = url.indexOf("?") === -1 ? "?" : "&";
-        const res = await fetch(`${url}${sep}action=getState&${cacheBuster}`, { cache: "no-store" });
-        const text = await res.text();
-        const json = JSON.parse(text);
+        const res = await fetch(`${url}${sep}action=getState&_t=${Date.now()}`, { cache: "no-store" });
+        const json = await res.json();
         if (json && json.status === "ok" && json.data) {
-          messData = mergeSheetStateWithLocal(json.data);
+          const incoming = json.data;
+          if (!Array.isArray(incoming.members) || incoming.members.length === 0) {
+            incoming.members = Object.keys(incoming.fixedCosts || messData.fixedCosts || DEFAULT_MESS_DATA.members);
+          }
+
+          messData = {
+            ...messData,
+            ...incoming,
+            activeMonth: incoming.activeMonth || messData.activeMonth || "2026-12",
+            monthlyArchives: {
+              ...(messData.monthlyArchives || {}),
+              ...(incoming.monthlyArchives || {})
+            },
+            fixedCosts: incoming.fixedCosts || messData.fixedCosts || {},
+            bazarTrips: Array.isArray(incoming.bazarTrips) ? incoming.bazarTrips : (messData.bazarTrips || []),
+            dailyMeals: Array.isArray(incoming.dailyMeals) && incoming.dailyMeals.length > 0 ? incoming.dailyMeals : (messData.dailyMeals || []),
+            deposits: Array.isArray(incoming.deposits) ? incoming.deposits : (messData.deposits || [])
+          };
           viewingMonth = messData.activeMonth;
           saveLocalData();
           renderAll();
-          if (notifyUser) showToast("Synced live data across Summary, Bazar, Meals & Deposits!", "success");
-        } else if (notifyUser) {
-          showToast("Sheet responded with an unexpected format. Check Code.gs deployment.", "error");
+          if (notifyUser) showToast("Synced live data from Google Sheet!", "success");
         }
       } catch (err) {
         console.error(err);
-        if (notifyUser) showToast("Could not reach Apps Script URL. Check deployment ('Anyone') & re-deploy.", "error");
+        if (notifyUser) showToast("Could not reach Apps Script URL. Check deployment permissions ('Anyone').", "error");
       } finally {
         icon.classList.remove("animate-spin");
-        updateSyncBadge();
-      }
-    }
-
-    async function pushChangeToSheet(payload) {
-      const url = localStorage.getItem(STORAGE_KEYS.API_URL);
-      enqueueSheetAction(payload);
-      if (!url) return;
-
-      try {
-        await fetch(url, {
-          method: "POST",
-          mode: "no-cors",
-          keepalive: true,
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            ...payload,
-            userEmail: currentUser ? currentUser.email : "",
-            userName: currentUser ? currentUser.name : ""
-          })
-        });
-        const queue = getPendingQueue();
-        if (queue.length > 0) {
-          queue.shift();
-          setPendingQueue(queue);
-        }
-      } catch (err) {
-        console.error("Failed to sync change to Google Sheet (kept in queue):", err);
       }
     }
 
@@ -2906,16 +2575,14 @@
     function getAppsScriptTemplate() {
       return `// =========================================================================
 // FLAT 6B — GOOGLE APPS SCRIPT WEB APP API (Code.gs)
-// Connects your GitHub Web App directly to Spreadsheet:
-// 16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4
+// Spreadsheet ID: 16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4
 // =========================================================================
 
 const SHEET_ID = "16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4";
 
-// Predefined Access Control List (Keep in sync with index.html)
 const ROLES = {
   "rajib.das4445@gmail.com":    "manager",
-  "banikapon7@gmail.com":     "member",
+  "banikapon7@gmail.com":       "member",
   "bishal.paul2016@gmail.com":  "member",
   "swapnoswpn@gmail.com":       "member"
 };
@@ -2926,25 +2593,28 @@ function getSheetFlex(ss, name) {
   const target = String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const sheets = ss.getSheets();
   for (let i = 0; i < sheets.length; i++) {
-    const clean = String(sheets[i].getName() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (clean === target) return sheets[i];
+    const clean = sheets[i].getName().toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (clean === target || clean.indexOf(target) !== -1) return sheets[i];
   }
   return null;
 }
 
-function parseNum(v) {
-  if (typeof v === "number") return isNaN(v) ? 0 : v;
-  const n = Number(String(v === null || v === undefined ? "" : v).replace(/[^0-9.-]+/g, ""));
+function parseNum(val) {
+  if (typeof val === "number") return isNaN(val) ? 0 : val;
+  if (!val) return 0;
+  const cleaned = String(val).replace(/[^0-9.-]+/g, "");
+  const n = Number(cleaned);
   return isNaN(n) ? 0 : n;
 }
 
 function formatDateSafe(val, tz) {
   if (!val) return "";
-  if (val instanceof Date && !isNaN(val.getTime())) {
+  if (Object.prototype.toString.call(val) === "[object Date]" && !isNaN(val.getTime())) {
     return Utilities.formatDate(val, tz, "yyyy-MM-dd");
   }
   const s = String(val).trim();
-  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);
+  const isoMatch = s.match(/^(\\d{4}-\\d{2}-\\d{2})/);
+  if (isoMatch) return isoMatch[1];
   const parsed = new Date(s);
   if (!isNaN(parsed.getTime())) {
     return Utilities.formatDate(parsed, tz, "yyyy-MM-dd");
@@ -2952,55 +2622,15 @@ function formatDateSafe(val, tz) {
   return s;
 }
 
-function findTotalRow(sheet, startRow, col) {
+function findTotalRow(sheet, startRow) {
   const lastRow = sheet.getLastRow();
-  if (lastRow < startRow) return startRow;
-  const vals = sheet.getRange(startRow, col, lastRow - startRow + 1, 1).getValues();
-  for (let i = 0; i < vals.length; i++) {
-    if (String(vals[i][0] || "").toUpperCase().indexOf("TOTAL") !== -1) {
-      return startRow + i;
-    }
+  if (lastRow < startRow) return lastRow + 1;
+  const colA = sheet.getRange(startRow, 1, lastRow - startRow + 1, 1).getValues();
+  for (let i = 0; i < colA.length; i++) {
+    const txt = String(colA[i][0] || "").trim().toUpperCase();
+    if (txt.indexOf("TOTAL") !== -1) return startRow + i;
   }
   return lastRow + 1;
-}
-
-function clearRowsBeforeTotal(sheet, startRow, checkCol) {
-  if (!sheet) return;
-  const lastRow = sheet.getLastRow();
-  if (lastRow < startRow) return;
-  const totalRow = findTotalRow(sheet, startRow, checkCol || 1);
-  const deleteCount = totalRow - startRow;
-  if (deleteCount > 0) {
-    sheet.deleteRows(startRow, deleteCount);
-  }
-}
-
-function saveArchiveSheetRow(ss, monthKey, snapshot) {
-  if (!monthKey || !snapshot) return;
-  let archSheet = getSheetFlex(ss, "Monthly Archives");
-  if (!archSheet) {
-    archSheet = ss.insertSheet("Monthly Archives");
-    archSheet.getRange(1, 1, 1, 5).setValues([["Month", "Archived At", "Total Meals", "Total Bazar", "Total Deposit"]]).setFontWeight("bold");
-  }
-  const snap = snapshot.summarySnapshot || {};
-  const lastRow = archSheet.getLastRow();
-  let targetRow = lastRow + 1;
-  if (lastRow >= 2) {
-    const existing = archSheet.getRange(2, 1, lastRow - 1, 1).getValues();
-    for (let i = 0; i < existing.length; i++) {
-      if (String(existing[i][0] || "").trim() === String(monthKey).trim()) {
-        targetRow = 2 + i;
-        break;
-      }
-    }
-  }
-  archSheet.getRange(targetRow, 1, 1, 5).setValues([[
-    monthKey,
-    snapshot.archivedAt || new Date().toISOString(),
-    parseNum(snap.totalMeals),
-    parseNum(snap.totalBazar),
-    parseNum(snap.totalDeposit)
-  ]]);
 }
 
 function doGet(e) {
@@ -3020,7 +2650,6 @@ function doGet(e) {
     monthlyArchives = {};
   }
 
-  // 1. Read Dynamic Members & Fixed Costs from Summary (Row 14 down to row before TOTAL)
   const members = [];
   const fixedCosts = {};
   if (sumSheet) {
@@ -3035,22 +2664,23 @@ function doGet(e) {
       }
     }
   }
+  if (members.length === 0) {
+    members.push("Rajib Das", "Apon Banik", "Bishal Paul", "Subrata");
+    members.forEach(m => { fixedCosts[m] = 0; });
+  }
 
-  // 2. Read Daily Meals Header Row 7 to map member names to columns dynamically
   const dailyMeals = [];
   if (mealSheet) {
     const mealLastCol = Math.max(3, mealSheet.getLastColumn());
-    const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0].map(h => String(h || "").trim());
+    const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0];
     const memberColIndex = {};
     members.forEach(m => {
       const idx = mealHeaders.indexOf(m);
       if (idx !== -1) memberColIndex[m] = idx;
     });
-
-    const mealLastRow = mealSheet.getLastRow();
+    const mealLastRow = Math.min(38, mealSheet.getLastRow());
     if (mealLastRow >= 8) {
-      const rowCount = Math.min(31, mealLastRow - 7);
-      const mealRows = mealSheet.getRange(8, 1, rowCount, mealLastCol).getValues();
+      const mealRows = mealSheet.getRange(8, 1, mealLastRow - 7, mealLastCol).getValues();
       mealRows.forEach(r => {
         const iso = formatDateSafe(r[0], tz);
         if (iso && iso.toUpperCase().indexOf("TOTAL") === -1) {
@@ -3065,24 +2695,23 @@ function doGet(e) {
     }
   }
 
-  // 3. Read Deposits (Rows 12 up to row before Total)
   const deposits = [];
   if (depSheet) {
+    const depTotalRow = findTotalRow(depSheet, 12);
+    const depEndRow = Math.max(12, depTotalRow - 1);
     const depLast = depSheet.getLastRow();
-    if (depLast >= 12) {
-      const depRows = depSheet.getRange(12, 1, depLast - 11, 5).getValues();
+    if (depLast >= 12 && depEndRow >= 12) {
+      const depRows = depSheet.getRange(12, 1, depEndRow - 11, 5).getValues();
       depRows.forEach((r, idx) => {
-        const rawStr = String(r[0] || "").toUpperCase();
+        const iso = formatDateSafe(r[0], tz);
+        const amt = parseNum(r[2]);
         const memberName = String(r[1] || "").trim();
-        const amountVal = parseNum(r[2]);
-        if (rawStr.indexOf("TOTAL") !== -1 || memberName.toUpperCase().indexOf("TOTAL") !== -1) return;
-        const dateStr = formatDateSafe(r[0], tz);
-        if (dateStr && memberName && amountVal > 0) {
+        if (iso && memberName && iso.toUpperCase().indexOf("TOTAL") === -1 && amt > 0) {
           deposits.push({
-            id: "dep-" + idx + "-" + amountVal,
-            date: dateStr,
+            id: "dep-" + idx,
+            date: iso,
             member: memberName,
-            amount: amountVal,
+            amount: amt,
             method: String(r[3] || "Cash").trim() || "Cash",
             notes: String(r[4] || "").trim()
           });
@@ -3091,35 +2720,32 @@ function doGet(e) {
     }
   }
 
-  // 4. Read Grouped Bazar Trips (Rows 18 up to row before Total)
   const bazarTrips = [];
   if (bazarSheet) {
+    const bazTotalRow = findTotalRow(bazarSheet, 18);
+    const bazEndRow = Math.max(18, bazTotalRow - 1);
     const bazLast = bazarSheet.getLastRow();
-    if (bazLast >= 18) {
-      const bazRows = bazarSheet.getRange(18, 1, bazLast - 17, 8).getValues();
+    if (bazLast >= 18 && bazEndRow >= 18) {
+      const bazRows = bazarSheet.getRange(18, 1, bazEndRow - 17, 8).getValues();
       let currentTrip = null;
       bazRows.forEach((r, idx) => {
-        const colAStr = String(r[0] || "").trim();
-        if (colAStr.toUpperCase().indexOf("TOTAL") !== -1) return;
-        if (colAStr) {
+        if (String(r[0] || "").toUpperCase().indexOf("TOTAL") !== -1) return;
+        const iso = formatDateSafe(r[0], tz);
+        if (iso) {
           if (currentTrip) bazarTrips.push(currentTrip);
-          const bIso = formatDateSafe(r[0], tz);
           currentTrip = {
             id: "trip-" + idx,
-            date: bIso,
-            shopper: String(r[2] || "").trim(),
+            date: iso,
+            shopper: String(r[2] || members[0]).trim(),
             status: String(r[6] || "Not Deposited").trim() || "Not Deposited",
             memo: String(r[7] || "").trim(),
             items: []
           };
-        } else if (currentTrip && String(r[3] || "").trim()) {
-          const priceVal = parseNum(r[4]);
-          if (priceVal > 0) {
-            currentTrip.items.push({
-              name: String(r[3]).replace(/^\\s*•\\s*/, "").trim(),
-              price: priceVal
-            });
-          }
+        } else if (currentTrip && String(r[3] || "").trim() && parseNum(r[4]) > 0) {
+          currentTrip.items.push({
+            name: String(r[3]).replace(/^\\s*[•↳▶-]\\s*/, "").trim(),
+            price: parseNum(r[4])
+          });
         }
       });
       if (currentTrip) bazarTrips.push(currentTrip);
@@ -3143,45 +2769,37 @@ function columnToLetter(col) {
 }
 
 function doPost(e) {
-  if (!e || !e.postData || !e.postData.contents) {
-    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Empty body" })).setMimeType(ContentService.MimeType.JSON);
-  }
   const payload = JSON.parse(e.postData.contents);
   const role = ROLES[(payload.userEmail || "").toLowerCase()];
-  if (!role) return ContentService.createTextOutput(JSON.stringify({ status: "unauthorized" })).setMimeType(ContentService.MimeType.JSON);
+  if (!role) return ContentService.createTextOutput(JSON.stringify({ status: "unauthorized" }));
 
   const ss = SpreadsheetApp.openById(SHEET_ID);
   const tz = ss.getSpreadsheetTimeZone();
 
-  // Action 1: Add Daily Bazar (Allowed for BOTH Manager & Members)
   if (payload.action === "addBazar") {
     const sheet = getSheetFlex(ss, "Bazar List");
     const trip = payload.trip;
     if (sheet && trip) {
-      const totalRow = findTotalRow(sheet, 18, 1);
+      const totalRow = findTotalRow(sheet, 18);
       const n = trip.items.length;
       sheet.insertRowsBefore(totalRow, n + 1);
-      const parts = String(trip.date).split("-");
-      const dt = parts.length === 3 ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) : new Date(trip.date);
+      const dt = new Date(trip.date + "T12:00:00");
       const dayName = Utilities.formatDate(dt, tz, "EEEE");
       sheet.getRange(totalRow, 1, 1, 8).setValues([[
-        dt, dayName, trip.shopper, "▶ " + n + " item(s)", "", "=SUM(E" + (totalRow+1) + ":E" + (totalRow+n) + ")", trip.status, trip.memo
+        dt, dayName, trip.shopper, "▶ " + n + " item(s)", "", "=SUM(E" + (totalRow + 1) + ":E" + (totalRow + n) + ")", trip.status, trip.memo
       ]]).setFontWeight("bold").setBackground("#e8f4ec");
 
       for (let i = 0; i < n; i++) {
         sheet.getRange(totalRow + 1 + i, 1, 1, 8).setValues([[
-          "", "", "", "   • " + trip.items[i].name, parseNum(trip.items[i].price), "", "", trip.memo
+          "", "", "", "   • " + trip.items[i].name, trip.items[i].price, "", "", trip.memo
         ]]).setFontWeight("normal").setBackground("#ffffff");
       }
-      try {
-        const grp = sheet.getRange(totalRow + 1, 1, n, 1);
-        grp.shiftRowGroupDepth(1);
-        sheet.getRowGroup(totalRow + 1, 1).collapse();
-      } catch (err) {}
+      const grp = sheet.getRange(totalRow + 1, 1, n, 1);
+      grp.shiftRowGroupDepth(1);
+      sheet.getRowGroup(totalRow + 1, 1).collapse();
     }
   }
 
-  // Manager-Only Actions
   if (role === "manager") {
     if (payload.action === "startNewMonth") {
       const props = PropertiesService.getScriptProperties();
@@ -3193,93 +2811,84 @@ function doPost(e) {
       }
       if (payload.fromMonth && payload.archiveSnapshot) {
         archives[payload.fromMonth] = payload.archiveSnapshot;
-        saveArchiveSheetRow(ss, payload.fromMonth, payload.archiveSnapshot);
       }
       props.setProperty("FLAT6B_ARCHIVES", JSON.stringify(archives));
       if (payload.toMonth) {
         props.setProperty("FLAT6B_ACTIVE_MONTH", payload.toMonth);
       }
 
-      // 1. Reset meal counts in Daily Meals rows 8-38 to 0 and update dates to new month
       const mealSheet = getSheetFlex(ss, "Daily Meals");
       if (mealSheet) {
         const mealLastCol = mealSheet.getLastColumn();
-        const mealLastRow = Math.max(8, mealSheet.getLastRow());
-        if (mealLastCol >= 3 && mealLastRow >= 8) {
-          mealSheet.getRange(8, 3, mealLastRow - 7, mealLastCol - 2).setValue(0);
-        }
-        if (payload.toMonth && /^\\d{4}-\\d{2}$/.test(String(payload.toMonth))) {
-          const [ny, nm] = String(payload.toMonth).split("-").map(Number);
-          const daysInNew = new Date(ny, nm, 0).getDate();
-          const dateLimit = Math.min(31, mealLastRow - 7);
-          for (let i = 0; i < dateLimit; i++) {
-            if (i < daysInNew) {
-              mealSheet.getRange(8 + i, 1).setValue(new Date(ny, nm - 1, i + 1));
-            }
-          }
+        if (mealLastCol >= 3) {
+          mealSheet.getRange(8, 3, 31, mealLastCol - 2).setValue(0);
         }
       }
 
-      // 2. Clear previous month's Bazar List entries above TOTAL
-      clearRowsBeforeTotal(getSheetFlex(ss, "Bazar List"), 18, 1);
+      const depSheet = getSheetFlex(ss, "Deposits");
+      if (depSheet) {
+        const depTotalRow = findTotalRow(depSheet, 12);
+        if (depTotalRow > 12) {
+          depSheet.deleteRows(12, depTotalRow - 12);
+        }
+      }
 
-      // 3. Clear previous month's Deposits entries above TOTAL
-      clearRowsBeforeTotal(getSheetFlex(ss, "Deposits"), 12, 1);
+      const bazarSheet = getSheetFlex(ss, "Bazar List");
+      if (bazarSheet) {
+        const bazTotalRow = findTotalRow(bazarSheet, 18);
+        if (bazTotalRow > 18) {
+          bazarSheet.deleteRows(18, bazTotalRow - 18);
+        }
+      }
+
+      const sumSheet = getSheetFlex(ss, "Summary");
+      if (sumSheet) {
+        const sumTotalRow = findTotalRow(sumSheet, 14);
+        if (sumTotalRow > 14) {
+          sumSheet.getRange(14, 4, sumTotalRow - 14, 1).setValue(0);
+        }
+      }
     }
+
     if (payload.action === "updateMeal") {
       const sheet = getSheetFlex(ss, "Daily Meals");
       if (sheet) {
-        const lastCol = Math.max(3, sheet.getLastColumn());
-        const headers = sheet.getRange(7, 1, 1, lastCol).getValues()[0].map(h => String(h || "").trim());
-        const targetCol = headers.indexOf(String(payload.member || "").trim()) + 1;
+        const lastCol = sheet.getLastColumn();
+        const headers = sheet.getRange(7, 1, 1, lastCol).getValues()[0];
+        const targetCol = headers.indexOf(payload.member) + 1;
         if (targetCol > 0) {
-          const lastRow = Math.max(8, sheet.getLastRow());
-          const dates = sheet.getRange(8, 1, lastRow - 7, 1).getValues();
+          const dates = sheet.getRange("A8:A38").getValues();
           for (let i = 0; i < dates.length; i++) {
             const iso = formatDateSafe(dates[i][0], tz);
             if (iso === payload.date) {
-              sheet.getRange(8 + i, targetCol).setValue(parseNum(payload.meals));
+              sheet.getRange(8 + i, targetCol).setValue(payload.meals);
               break;
             }
           }
         }
       }
     }
+
     if (payload.action === "addDeposit") {
       const sheet = getSheetFlex(ss, "Deposits");
       const dep = payload.deposit;
       if (sheet && dep) {
-        const totalRow = findTotalRow(sheet, 12, 1);
+        const totalRow = findTotalRow(sheet, 12);
         sheet.insertRowsBefore(totalRow, 1);
-        const parts = String(dep.date).split("-");
-        const dt = parts.length === 3 ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) : new Date(dep.date);
-        sheet.getRange(totalRow, 1, 1, 5).setValues([[dt, dep.member, parseNum(dep.amount), dep.method, dep.notes]]);
+        sheet.getRange(totalRow, 1, 1, 5).setValues([[new Date(dep.date + "T12:00:00"), dep.member, dep.amount, dep.method, dep.notes]]);
       }
     }
-    if (payload.action === "updateFixedCost") {
-      const sheet = getSheetFlex(ss, "Summary");
-      if (sheet) {
-        const totalRow = findTotalRow(sheet, 14, 1);
-        const count = Math.max(1, totalRow - 14);
-        const names = sheet.getRange(14, 1, count, 1).getValues();
-        for (let i = 0; i < names.length; i++) {
-          if (String(names[i][0] || "").trim() === String(payload.member || "").trim()) {
-            sheet.getRange(14 + i, 4).setValue(parseNum(payload.amount));
-            break;
-          }
-        }
-      }
-    }
+
     if (payload.action === "addMember") {
       const sumSheet = getSheetFlex(ss, "Summary");
       const mealSheet = getSheetFlex(ss, "Daily Meals");
       const depSheet = getSheetFlex(ss, "Deposits");
-      const memberName = String(payload.member || "").trim();
+      const memberName = payload.member;
 
       if (mealSheet && memberName) {
-        const mealLastCol = Math.max(3, mealSheet.getLastColumn());
-        const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0].map(h => String(h || "").trim());
-        const totalColIdx = mealHeaders.findIndex(h => h.toUpperCase().indexOf("TOTAL") !== -1);
+        const mealLastCol = mealSheet.getLastColumn();
+        const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0];
+        const totalColIdx = mealHeaders.findIndex(h => String(h).toUpperCase().indexOf("TOTAL") !== -1);
         const insertCol = totalColIdx !== -1 ? totalColIdx + 1 : mealLastCol;
         mealSheet.insertColumnBefore(insertCol);
         mealSheet.getRange(7, insertCol).setValue(memberName);
@@ -3293,7 +2902,7 @@ function doPost(e) {
         }
 
         if (sumSheet) {
-          const sumTotalRow = findTotalRow(sumSheet, 14, 1);
+          const sumTotalRow = findTotalRow(sumSheet, 14);
           sumSheet.insertRowsBefore(sumTotalRow, 1);
           sumSheet.getRange(sumTotalRow, 1).setValue(memberName);
           sumSheet.getRange(sumTotalRow, 2).setFormula("='Daily Meals'!" + newMemberLetter + "39");
@@ -3307,34 +2916,31 @@ function doPost(e) {
 
       if (depSheet && payload.initialDeposit && parseNum(payload.initialDeposit.amount) > 0) {
         const dep = payload.initialDeposit;
-        const depTotalRow = findTotalRow(depSheet, 12, 1);
+        const depTotalRow = findTotalRow(depSheet, 12);
         depSheet.insertRowsBefore(depTotalRow, 1);
-        const parts = String(dep.date).split("-");
-        const dt = parts.length === 3 ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) : new Date(dep.date);
-        depSheet.getRange(depTotalRow, 1, 1, 5).setValues([[dt, dep.member, parseNum(dep.amount), dep.method, dep.notes]]);
+        depSheet.getRange(depTotalRow, 1, 1, 5).setValues([[new Date(dep.date + "T12:00:00"), dep.member, dep.amount, dep.method, dep.notes]]);
       }
     }
+
     if (payload.action === "deleteMember") {
       const sumSheet = getSheetFlex(ss, "Summary");
       const mealSheet = getSheetFlex(ss, "Daily Meals");
       const depSheet = getSheetFlex(ss, "Deposits");
-      const target = String(payload.member || "").trim();
+      const target = payload.member;
 
       if (sumSheet && target) {
-        const sumTotalRow = findTotalRow(sumSheet, 14, 1);
-        const count = Math.max(1, sumTotalRow - 14);
-        const sumColA = sumSheet.getRange(14, 1, count, 1).getValues();
-        for (let i = 0; i < sumColA.length; i++) {
-          if (String(sumColA[i][0] || "").trim() === target) {
-            sumSheet.deleteRow(14 + i);
+        const sumTotalRow = findTotalRow(sumSheet, 14);
+        for (let r = 14; r < sumTotalRow; r++) {
+          if (String(sumSheet.getRange(r, 1).getValue() || "").trim() === target) {
+            sumSheet.deleteRow(r);
             break;
           }
         }
       }
 
       if (mealSheet && target) {
-        const mealLastCol = Math.max(3, mealSheet.getLastColumn());
-        const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0].map(h => String(h || "").trim());
+        const mealLastCol = mealSheet.getLastColumn();
+        const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0];
         const delColIdx = mealHeaders.indexOf(target);
         if (delColIdx !== -1) {
           mealSheet.deleteColumn(delColIdx + 1);
@@ -3347,8 +2953,8 @@ function doPost(e) {
       }
 
       if (depSheet && payload.removeDeposits && target) {
-        const depLast = depSheet.getLastRow();
-        for (let r = depLast; r >= 12; r--) {
+        const depTotalRow = findTotalRow(depSheet, 12);
+        for (let r = depTotalRow - 1; r >= 12; r--) {
           const val = String(depSheet.getRange(r, 2).getValue() || "").trim();
           if (val === target) {
             depSheet.deleteRow(r);
@@ -3362,11 +2968,6 @@ function doPost(e) {
 }`;
     }
 
-    /**
-     * =========================================================================
-     * 10. TOAST HELPER
-     * =========================================================================
-     */
     function showToast(message, type = "info") {
       const container = document.getElementById("toast-container");
       const toast = document.createElement("div");
@@ -3384,7 +2985,6 @@ function doPost(e) {
       }, 3200);
     }
 
-    // Boot Application
     window.addEventListener("DOMContentLoaded", initAuth);
   </script>
 </body>
