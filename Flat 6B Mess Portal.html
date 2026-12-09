@@ -1,0 +1,3153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flat 6B — Mess Meal & Bazar Manager</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#f3f8f5',
+              100: '#e2f1ea',
+              200: '#c5e2d5',
+              500: '#10b981',
+              600: '#166b54',
+              700: '#115442',
+              800: '#0d4234',
+              900: '#092e25',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f3f8f5;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-shadow {
+      box-shadow: 0 2px 12px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04);
+    }
+    .accordion-content {
+      transition: max-height 0.25s ease-out, opacity 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-200 selection:text-brand-900">
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION BANNER (Replaces browser alert/confirm)            -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIN SCREEN (Predefined Email Whitelist + Persistent Session)        -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-brand-50 via-white to-emerald-100/60">
+    <div class="w-full max-w-md bg-white rounded-3xl card-shadow border border-emerald-100 overflow-hidden">
+      <!-- Header Banner -->
+      <div class="bg-brand-600 px-6 py-8 text-white text-center relative overflow-hidden">
+        <div class="w-14 h-14 bg-white/15 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/25">
+          <i data-lucide="utensils" class="w-7 h-7 text-white"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight">Flat 6B Mess Portal</h1>
+        <p class="text-emerald-100 text-sm mt-1">Meal, Bazar & Deposit Management System</p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="p-6 sm:p-8 space-y-5">
+        <div>
+          <label for="login-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            Authorized Messmate Email
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <i data-lucide="mail" class="w-4 h-4"></i>
+            </span>
+            <input
+              id="login-email"
+              type="email"
+              required
+              placeholder="e.g., rajib@flat6b.com"
+              class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm font-medium transition"
+            />
+          </div>
+          <p id="login-error" class="hidden text-xs text-rose-600 font-medium mt-1.5 flex items-center gap-1">
+            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+            <span>This email is not authorized for Flat 6B.</span>
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-600">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="remember-me" type="checkbox" checked class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300" />
+            <span class="font-medium">Keep me logged in on this device</span>
+          </label>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3.5 px-4 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2 text-sm"
+        >
+          <span>Sign In to Flat 6B</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Quick Demo Login Helpers -->
+        <div class="pt-4 border-t border-slate-100">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center mb-2.5">
+            1-Click Quick Login (Test Roles)
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onclick="quickLogin('rajib@flat6b.com')"
+              class="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-left transition group"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-brand-700">Rajib Das</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-600 text-white">Manager</span>
+              </div>
+              <p class="text-[11px] text-slate-500 truncate mt-0.5">Full edit access</p>
+            </button>
+            <button
+              type="button"
+              onclick="quickLogin('apon@flat6b.com')"
+              class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left transition"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">Apon Banik</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">Member</span>
+              </div>
+              <p class="text-[11px] text-slate-500 truncate mt-0.5">View + Add Bazar</p>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-2">
+            <button
+              type="button"
+              onclick="quickLogin('bishal@flat6b.com')"
+              class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition flex items-center justify-between"
+            >
+              <span class="text-xs font-semibold text-slate-700">Bishal Paul</span>
+              <span class="text-[10px] text-slate-400">Member</span>
+            </button>
+            <button
+              type="button"
+              onclick="quickLogin('subrata@flat6b.com')"
+              class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition flex items-center justify-between"
+            >
+              <span class="text-xs font-semibold text-slate-700">Subrata</span>
+              <span class="text-[10px] text-slate-400">Member</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="text-center text-xs font-medium text-slate-400 pt-1">
+          Developed by Rajib
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN APPLICATION SHELL (Hidden until logged in)                       -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col pb-20 md:pb-8">
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-brand-600 text-white shadow-md">
+      <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <!-- Brand & Month -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center border border-white/20">
+            <i data-lucide="utensils" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-extrabold text-base sm:text-lg tracking-tight leading-none">Flat 6B</h1>
+              <span id="sync-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30">
+                Local Sync Mode
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <select
+                id="month-selector"
+                onchange="selectMonth(this.value)"
+                title="View Current or Previous Months"
+                class="bg-brand-700/90 hover:bg-brand-700 text-emerald-50 text-[11px] font-bold px-2 py-0.5 rounded-md border border-white/20 focus:outline-none cursor-pointer"
+              ></select>
+              <span id="archive-status-pill" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-300/25 text-amber-100">
+                Archived
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation Pills -->
+        <nav class="hidden md:flex items-center gap-1 bg-brand-700/70 p-1 rounded-xl border border-white/10">
+          <button onclick="switchTab('summary')" data-nav="summary" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Summary</button>
+          <button onclick="switchTab('bazar')" data-nav="bazar" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Bazar List</button>
+          <button onclick="switchTab('meals')" data-nav="meals" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Daily Meals</button>
+          <button onclick="switchTab('deposits')" data-nav="deposits" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Deposits</button>
+          <button id="desktop-nav-api" onclick="switchTab('setup')" data-nav="setup" data-role="manager" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+            <span>Sheet API</span>
+          </button>
+        </nav>
+
+        <!-- User Profile & Sync / Logout -->
+        <div class="flex items-center gap-2">
+          <button
+            id="header-new-month-btn"
+            onclick="openNewMonthModal()"
+            title="Archive Current Month & Start New Month (Manager Only)"
+            class="hidden px-2.5 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/35 text-amber-50 text-xs font-bold items-center gap-1 transition"
+          >
+            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+            <span class="hidden xl:inline">New Month</span>
+          </button>
+
+          <button
+            id="header-add-member-btn"
+            onclick="openAddMemberModal()"
+            title="Add New Member (Manager Only)"
+            class="hidden px-2.5 py-2 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/30 border border-emerald-300/30 text-white text-xs font-bold items-center gap-1 transition"
+          >
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span class="hidden lg:inline">+ Add Member</span>
+          </button>
+
+          <button
+            onclick="syncWithGoogleSheet(true)"
+            title="Refresh from Google Sheet"
+            class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition text-white"
+          >
+            <i id="refresh-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+
+          <div class="hidden sm:flex items-center gap-2 bg-brand-700/80 pl-2.5 pr-3 py-1.5 rounded-xl border border-white/10">
+            <div id="user-avatar" class="w-6 h-6 rounded-lg bg-emerald-400 text-brand-900 font-bold text-xs flex items-center justify-center">R</div>
+            <div class="leading-tight">
+              <div id="user-display-name" class="text-xs font-bold">Rajib Das</div>
+              <div id="user-role-label" class="text-[10px] text-emerald-200">Manager</div>
+            </div>
+          </div>
+
+          <button
+            onclick="logoutUser()"
+            title="Log out"
+            class="p-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/25 text-white transition flex items-center gap-1 text-xs font-semibold"
+          >
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span class="hidden lg:inline">Logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile User & Role Strip -->
+    <div class="sm:hidden bg-brand-700 text-white px-4 py-2 flex items-center justify-between text-xs border-t border-white/10">
+      <div class="flex items-center gap-2">
+        <span id="mobile-user-name" class="font-bold">Rajib Das</span>
+        <span id="mobile-role-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400 text-brand-950">Manager</span>
+      </div>
+      <span id="mobile-last-updated" class="text-emerald-200 text-[11px]">December 2026</span>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="max-w-6xl w-full mx-auto px-4 pt-5 flex-1">
+
+      <!-- Past Month Viewing Banner (Shown when inspecting an archived month) -->
+      <div id="history-view-banner" class="hidden mb-5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs text-amber-900">
+          <i data-lucide="archive" class="w-4 h-4 text-amber-700 shrink-0"></i>
+          <span>
+            Viewing saved archive for <strong id="history-banner-month">December 2026</strong>. Past month records are preserved read-only.
+          </span>
+        </div>
+        <button
+          type="button"
+          onclick="returnToActiveMonth()"
+          class="px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition"
+        >
+          Back to Active Month (<span id="history-active-month-label">Dec 2026</span>)
+        </button>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: SUMMARY DASHBOARD                                          -->
+      <!-- ================================================================= -->
+      <section id="tab-summary" class="tab-panel space-y-6">
+        <!-- Uniform 2-Column Section: Mess Summary & My Summary -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+          <!-- 1. MESS SUMMARY CARD -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-slate-100 flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-xs">
+                  <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Mess Summary</h2>
+                  <p id="mess-summary-subtitle" class="text-xs text-slate-500">Overall December 2026 mess overview</p>
+                </div>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                Flat 6B
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <!-- Total Meal -->
+              <div class="rounded-2xl p-3.5 bg-emerald-50/70 border border-emerald-100 text-center">
+                <div class="w-8 h-8 rounded-xl bg-emerald-100 text-brand-700 flex items-center justify-center mx-auto mb-1.5">
+                  <i data-lucide="utensils" class="w-4 h-4"></i>
+                </div>
+                <div id="kpi-total-meals" class="text-lg sm:text-xl font-extrabold text-brand-800">42.5</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Total Meal</div>
+              </div>
+
+              <!-- Bazar Cost -->
+              <div class="rounded-2xl p-3.5 bg-amber-50/70 border border-amber-100 text-center">
+                <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-1.5">
+                  <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                </div>
+                <div id="kpi-bazar-cost" class="text-lg sm:text-xl font-extrabold text-amber-800">৳5,167.00</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Bazar Cost</div>
+              </div>
+
+              <!-- Meal Rate -->
+              <div class="rounded-2xl p-3.5 bg-blue-50/70 border border-blue-100 text-center">
+                <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto mb-1.5">
+                  <i data-lucide="calculator" class="w-4 h-4"></i>
+                </div>
+                <div id="kpi-meal-rate" class="text-lg sm:text-xl font-extrabold text-blue-900">৳121.58</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Meal Rate</div>
+              </div>
+
+              <!-- Total Deposit -->
+              <div class="rounded-2xl p-3.5 bg-indigo-50/70 border border-indigo-100 text-center">
+                <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto mb-1.5">
+                  <i data-lucide="landmark" class="w-4 h-4"></i>
+                </div>
+                <div id="kpi-total-deposit" class="text-lg sm:text-xl font-extrabold text-indigo-800">৳4,330.00</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Total Deposit</div>
+              </div>
+
+              <!-- Mess Balance (Full-Width Bottom Card) -->
+              <div id="kpi-balance-card" class="col-span-2 rounded-2xl p-3.5 bg-rose-50/80 border border-rose-200 text-center">
+                <div id="kpi-balance-icon-wrap" class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto mb-1.5">
+                  <i data-lucide="scale" class="w-4 h-4"></i>
+                </div>
+                <div id="kpi-mess-balance" class="text-lg sm:text-xl font-extrabold text-rose-700">-৳837.00</div>
+                <div id="kpi-balance-sub" class="text-[11px] font-bold uppercase tracking-wider text-rose-600 mt-0.5">Mess Balance • Deficit</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. MY SUMMARY CARD (Identical 2-Column Grid & Bottom Balance Layout) -->
+          <div id="my-summary-section" class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-emerald-100 flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-xs">
+                  <i data-lucide="user-check" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">My Summary</h2>
+                  <p class="text-xs text-slate-500">Your personal meal, deposit & balance</p>
+                </div>
+              </div>
+              <span id="my-summary-user-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-brand-700 border border-emerald-200">
+                Rajib Das • Manager
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <!-- My Total Meal -->
+              <div class="rounded-2xl p-3.5 bg-emerald-50/70 border border-emerald-100 text-center">
+                <div class="w-8 h-8 rounded-xl bg-emerald-100 text-brand-700 flex items-center justify-center mx-auto mb-1.5">
+                  <i data-lucide="utensils" class="w-4 h-4"></i>
+                </div>
+                <div id="my-total-meal" class="text-lg sm:text-xl font-extrabold text-brand-800">17.5</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Total Meal</div>
+              </div>
+
+              <!-- My Meal Cost -->
+              <div class="rounded-2xl p-3.5 bg-amber-50/70 border border-amber-100 text-center">
+                <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-1.5">
+                  <i data-lucide="receipt" class="w-4 h-4"></i>
+                </div>
+                <div id="my-meal-cost" class="text-lg sm:text-xl font-extrabold text-amber-800">৳2,127.59</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Meal Cost</div>
+              </div>
+
+              <!-- My Total Cost -->
+              <div class="rounded-2xl p-3.5 bg-blue-50/70 border border-blue-100 text-center">
+                <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto mb-1.5">
+                  <i data-lucide="calculator" class="w-4 h-4"></i>
+                </div>
+                <div id="my-total-cost" class="text-lg sm:text-xl font-extrabold text-blue-900">৳2,127.59</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Total Cost</div>
+              </div>
+
+              <!-- My Deposit -->
+              <div class="rounded-2xl p-3.5 bg-indigo-50/70 border border-indigo-100 text-center">
+                <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto mb-1.5">
+                  <i data-lucide="landmark" class="w-4 h-4"></i>
+                </div>
+                <div id="my-total-deposit" class="text-lg sm:text-xl font-extrabold text-indigo-800">৳1,200.00</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Deposit</div>
+              </div>
+
+              <!-- My Balance (Full-Width Bottom Card) -->
+              <div id="my-balance-card" class="col-span-2 rounded-2xl p-3.5 bg-rose-50/80 border border-rose-200 text-center">
+                <div id="my-balance-icon-wrap" class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto mb-1.5">
+                  <i data-lucide="trending-down" class="w-4 h-4"></i>
+                </div>
+                <div id="my-balance-value" class="text-lg sm:text-xl font-extrabold text-rose-700">-৳927.59</div>
+                <div id="my-balance-status" class="text-[11px] font-bold uppercase tracking-wider text-rose-600 mt-0.5">Balance • Due (Pay)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Action Bar -->
+        <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Quick Mess Actions</h2>
+            <p id="permission-hint" class="text-xs text-slate-500">Logged in as Manager — you can add bazar, update meals, and record deposits.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btn-quick-bazar"
+              onclick="openBazarModal()"
+              class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition"
+            >
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Add Daily Bazar</span>
+            </button>
+            <button
+              onclick="switchTab('meals')"
+              class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-brand-700 text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <i data-lucide="calendar-check" class="w-4 h-4"></i>
+              <span>View / Edit Meals</span>
+            </button>
+            <button
+              id="btn-quick-deposit"
+              onclick="openDepositModal()"
+              class="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <i data-lucide="banknote" class="w-4 h-4"></i>
+              <span>Add Deposit</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Member Breakdown Section -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Member Breakdown & Final Balance</h2>
+              <p class="text-xs text-slate-500">Live meal cost, fixed utility share, deposit, and due/refund calculation</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                id="summary-add-member-btn"
+                onclick="openAddMemberModal()"
+                class="hidden px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs items-center gap-1 transition"
+              >
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                <span>+ Add Member</span>
+              </button>
+              <span id="due-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                2 Due
+              </span>
+            </div>
+          </div>
+
+          <!-- Responsive Member Cards Grid -->
+          <div id="member-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: BAZAR LIST (Folded by Date + Multi-Item Add Modal)         -->
+      <!-- ================================================================= -->
+      <section id="tab-bazar" class="tab-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl card-shadow border border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-extrabold text-slate-900">Bazar List</h2>
+              <span id="bazar-header-total" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-brand-700">
+                Total: ৳5,167.00
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Tap any date card to expand or fold all items purchased that day</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              onclick="toggleAllBazarAccordions()"
+              class="px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+            >
+              Expand / Fold All
+            </button>
+            <button
+              id="btn-add-bazar-tab"
+              onclick="openBazarModal()"
+              class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition"
+            >
+              <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+              <span>+ Add Bazar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="setBazarFilter('ALL')" data-bfilter="ALL" class="bfilter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-600 text-white">All Trips</button>
+          <button onclick="setBazarFilter('Not Deposited')" data-bfilter="Not Deposited" class="bfilter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200">Not Deposited</button>
+          <button onclick="setBazarFilter('Deposited')" data-bfilter="Deposited" class="bfilter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200">Deposited</button>
+        </div>
+
+        <!-- Date-Grouped Accordion Cards -->
+        <div id="bazar-accordion-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: DAILY MEALS TRACKER                                        -->
+      <!-- ================================================================= -->
+      <section id="tab-meals" class="tab-panel hidden space-y-5">
+        <div class="bg-white p-4 rounded-2xl card-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="meals-tab-title" class="text-lg font-extrabold text-slate-900">Daily Meals Matrix</h2>
+              <span id="meals-role-lock" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-brand-700">
+                Manager
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Daily meal counts per member (0, 0.5, 1, 1.5, 2, 2.5, 3)</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 cursor-pointer">
+              <input id="show-active-days-only" type="checkbox" checked onchange="renderMealsTable()" class="rounded text-brand-600 focus:ring-brand-500" />
+              <span>Show active/up-to-date days</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Member Monthly Totals Strip -->
+        <div id="meals-member-totals" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+        <!-- Daily Meals Table -->
+        <div class="bg-white rounded-2xl card-shadow border border-slate-100 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr id="meals-table-head-row" class="bg-brand-600 text-white text-xs uppercase tracking-wider">
+                  <th class="py-3.5 px-4 font-bold">Date</th>
+                  <th class="py-3.5 px-3 font-bold text-center">Rajib Das</th>
+                  <th class="py-3.5 px-3 font-bold text-center">Apon Banik</th>
+                  <th class="py-3.5 px-3 font-bold text-center">Bishal Paul</th>
+                  <th class="py-3.5 px-3 font-bold text-center">Subrata</th>
+                  <th class="py-3.5 px-4 font-bold text-right">Daily Total</th>
+                  <th class="py-3.5 px-3 font-bold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="meals-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: DEPOSITS LEDGER                                            -->
+      <!-- ================================================================= -->
+      <section id="tab-deposits" class="tab-panel hidden space-y-5">
+        <div class="bg-white p-4 rounded-2xl card-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-extrabold text-slate-900">Member Deposits</h2>
+              <span id="deposits-total-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">
+                Total: ৳4,330.00
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Cash contributions and approved bazar deposit adjustments</p>
+          </div>
+
+          <div id="deposit-add-wrapper">
+            <button
+              onclick="openDepositModal()"
+              class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>+ Add Deposit</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Member Deposit Summary Cards -->
+        <div id="deposit-member-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+        <!-- Deposit Transactions List -->
+        <div class="bg-white rounded-2xl card-shadow border border-slate-100 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Deposit Transaction History</h3>
+            <select id="deposit-member-filter" onchange="renderDeposits()" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none">
+              <option value="ALL">All Members</option>
+              <option value="Rajib Das">Rajib Das</option>
+              <option value="Apon Banik">Apon Banik</option>
+              <option value="Bishal Paul">Bishal Paul</option>
+              <option value="Subrata">Subrata</option>
+            </select>
+          </div>
+          <div id="deposit-list-body" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 5: GOOGLE SHEET BACKEND CONNECTION & APPS SCRIPT SETUP        -->
+      <!-- ================================================================= -->
+      <section id="tab-setup" data-role="manager" class="tab-panel hidden space-y-5">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 card-shadow border border-slate-100 space-y-5">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+                Google Sheet Backend Bridge
+              </span>
+              <h2 class="text-xl font-extrabold text-slate-900 mt-2">Connect Live Google Sheet API</h2>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                Linked Spreadsheet ID: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-xs">16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4</code>
+              </p>
+            </div>
+          </div>
+
+          <!-- Web App URL Input -->
+          <div class="p-4 rounded-2xl bg-brand-50/70 border border-emerald-200 space-y-3">
+            <label for="apps-script-url" class="block text-xs font-bold uppercase tracking-wider text-brand-800">
+              Your Deployed Google Apps Script Web App URL
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="apps-script-url"
+                type="url"
+                placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-white text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              <button
+                onclick="saveApiUrl()"
+                class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shrink-0"
+              >
+                Save & Connect Live
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-600">
+              When connected, every Bazar entry, Meal update, Deposit, Member change, and Monthly Archive saved in this web app writes directly to your Google Sheet tabs in real time!
+            </p>
+          </div>
+
+          <!-- Step-by-Step Deployment Instructions -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-800">1-Click Copy: Complete Backend Script (Code.gs)</h3>
+              <button
+                onclick="copyBackendScript()"
+                class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition"
+              >
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy Code.gs</span>
+              </button>
+            </div>
+            <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <li>Open your Google Sheet and click <strong>Extensions &gt; Apps Script</strong>.</li>
+              <li>Paste the code below into <code class="font-mono">Code.gs</code> and click <strong>Save</strong>.</li>
+              <li>Click <strong>Deploy &gt; New deployment &gt; Web app</strong>.</li>
+              <li>Set <em>Execute as</em>: <strong>Me</strong>, and <em>Who has access</em>: <strong>Anyone</strong>, then click <strong>Deploy</strong>.</li>
+              <li>Copy the generated Web App URL (<code class="font-mono">.../exec</code>), paste it in the box above, and host this <code class="font-mono">index.html</code> file on <strong>GitHub Pages</strong>!</li>
+            </ol>
+
+            <pre id="backend-script-code" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-[11px] font-mono overflow-x-auto max-h-80 leading-relaxed select-all"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- MOBILE BOTTOM NAVIGATION BAR                                        -->
+    <!-- =================================================================== -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg">
+      <button onclick="switchTab('summary')" data-nav="summary" class="nav-btn-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-bold">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span>Summary</span>
+      </button>
+      <button onclick="switchTab('bazar')" data-nav="bazar" class="nav-btn-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-bold">
+        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        <span>Bazar</span>
+      </button>
+      <button onclick="switchTab('meals')" data-nav="meals" class="nav-btn-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-bold">
+        <i data-lucide="utensils" class="w-5 h-5"></i>
+        <span>Meals</span>
+      </button>
+      <button onclick="switchTab('deposits')" data-nav="deposits" class="nav-btn-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-bold">
+        <i data-lucide="wallet" class="w-5 h-5"></i>
+        <span>Deposits</span>
+      </button>
+      <button id="mobile-nav-api" onclick="switchTab('setup')" data-nav="setup" data-role="manager" class="nav-btn-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-bold">
+        <i data-lucide="database" class="w-5 h-5"></i>
+        <span>API</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ADD DAILY BAZAR (MULTI-ITEM PER DAY)                         -->
+  <!-- ===================================================================== -->
+  <div id="bazar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-brand-600 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base leading-tight">Add Daily Bazar</h3>
+            <p class="text-[11px] text-emerald-100">Add multiple items & prices for a shopping trip</p>
+          </div>
+        </div>
+        <button onclick="closeBazarModal()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <form id="bazar-form" class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Trip Date</label>
+            <input
+              id="bazar-date"
+              type="date"
+              required
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-medium"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Shopper / Member</label>
+            <select
+              id="bazar-shopper"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold"
+            >
+              <option value="Rajib Das">Rajib Das</option>
+              <option value="Apon Banik">Apon Banik</option>
+              <option value="Bishal Paul">Bishal Paul</option>
+              <option value="Subrata">Subrata</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Deposit Status</label>
+            <select
+              id="bazar-status"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold"
+            >
+              <option value="Not Deposited">Not Deposited (Pending)</option>
+              <option value="Deposited">Deposited (Adjusted)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Trip Memo (Optional)</label>
+            <input
+              id="bazar-memo"
+              type="text"
+              placeholder="e.g., Weekly Bazar / Fish & Veg"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm"
+            />
+          </div>
+        </div>
+
+        <!-- Dynamic Item Rows -->
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Items Purchased</label>
+            <button
+              type="button"
+              onclick="addBazarItemRow()"
+              class="text-xs font-bold text-brand-600 hover:text-brand-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg flex items-center gap-1 transition"
+            >
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Another Item</span>
+            </button>
+          </div>
+
+          <div id="bazar-item-rows" class="space-y-2"></div>
+        </div>
+
+        <!-- Live Trip Subtotal Box -->
+        <div class="bg-brand-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-brand-800">Trip Subtotal</span>
+            <p class="text-[11px] text-slate-500">Automatically groups under selected date</p>
+          </div>
+          <div id="modal-trip-subtotal" class="text-xl font-extrabold text-brand-700">৳0.00</div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button
+            type="button"
+            onclick="closeBazarModal()"
+            class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="flex-2 w-2/3 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-1.5"
+          >
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>Save Bazar to Sheet</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: ADD DEPOSIT (MANAGER ONLY)                                   -->
+  <!-- ===================================================================== -->
+  <div id="deposit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+      <div class="bg-brand-600 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="banknote" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base leading-tight">Record Member Deposit</h3>
+            <p class="text-[11px] text-emerald-100">Manager Only • Updates mess fund immediately</p>
+          </div>
+        </div>
+        <button onclick="closeDepositModal()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="deposit-form" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Deposit Date</label>
+          <input id="dep-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Member Name</label>
+          <select id="dep-member" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold">
+            <option value="Rajib Das">Rajib Das</option>
+            <option value="Apon Banik">Apon Banik</option>
+            <option value="Bishal Paul">Bishal Paul</option>
+            <option value="Subrata">Subrata</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Amount (৳)</label>
+            <input id="dep-amount" type="number" min="1" step="any" required placeholder="1000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Method</label>
+            <select id="dep-method" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium">
+              <option value="Cash">Cash</option>
+              <option value="Bazar Adjustment">Bazar Adjustment</option>
+              <option value="bKash / Nagad">bKash / Nagad</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Notes</label>
+          <input id="dep-notes" type="text" placeholder="e.g., December 2nd installment" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm" />
+        </div>
+        <div class="flex items-center gap-2 pt-2">
+          <button type="button" onclick="closeDepositModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs">Cancel</button>
+          <button type="submit" class="w-2/3 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md">Save Deposit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: ADD NEW MEMBER (MANAGER ONLY)                                -->
+  <!-- ===================================================================== -->
+  <div id="add-member-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+      <div class="bg-brand-600 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base leading-tight">Add New Messmate</h3>
+            <p class="text-[11px] text-emerald-100">Manager Only • Adds member across all tabs & Sheet</p>
+          </div>
+        </div>
+        <button onclick="closeAddMemberModal()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="add-member-form" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Full Name *</label>
+          <input
+            id="new-member-name"
+            type="text"
+            required
+            placeholder="e.g., Tanvir Ahmed"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Login Email (Optional)</label>
+            <input
+              id="new-member-email"
+              type="email"
+              placeholder="tanvir@flat6b.com"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Access Role</label>
+            <select
+              id="new-member-role"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-semibold"
+            >
+              <option value="member">Member</option>
+              <option value="manager">Manager</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Initial Deposit (৳)</label>
+            <input
+              id="new-member-deposit"
+              type="number"
+              min="0"
+              step="any"
+              value="0"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-bold"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Fixed Cost Share (৳)</label>
+            <input
+              id="new-member-fixed"
+              type="number"
+              min="0"
+              step="any"
+              value="0"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-bold"
+            />
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+          This adds a new column in <strong>Daily Meals</strong> (starting at 0), adds the member to <strong>Summary</strong> & dropdowns, and records any initial deposit automatically.
+        </p>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="closeAddMemberModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="w-2/3 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md flex items-center justify-center gap-1.5">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Add Member</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: DELETE MEMBER CONFIRMATION (MANAGER ONLY)                    -->
+  <!-- ===================================================================== -->
+  <div id="delete-member-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+      <div class="bg-rose-600 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="user-minus" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base leading-tight">Remove Member</h3>
+            <p class="text-[11px] text-rose-100">Manager Only • Confirm member removal</p>
+          </div>
+        </div>
+        <button onclick="closeDeleteMemberModal()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-rose-800 uppercase tracking-wider">Member to Delete</span>
+            <span id="del-member-name" class="text-sm font-extrabold text-slate-900">Member Name</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-rose-200/70 text-center text-xs">
+            <div>
+              <div class="text-[10px] text-slate-500">Meals</div>
+              <div id="del-member-meals" class="font-extrabold text-slate-800">0.0</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-500">Deposit</div>
+              <div id="del-member-deposit" class="font-extrabold text-indigo-700">৳0.00</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-500">Balance</div>
+              <div id="del-member-balance" class="font-extrabold text-rose-700">৳0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+          <input id="del-remove-deposits" type="checkbox" class="mt-0.5 rounded text-rose-600 focus:ring-rose-500 border-slate-300" />
+          <div class="text-xs">
+            <span class="font-bold text-slate-800 block">Also delete this member's deposit entries</span>
+            <span class="text-slate-500 text-[11px]">Unchecked keeps historical deposit & bazar records intact in the ledger.</span>
+          </div>
+        </label>
+
+        <p class="text-[11px] text-slate-500">
+          Removing this member deletes their row from <strong>Summary</strong>, deletes their meal column from <strong>Daily Meals</strong>, and recalculates the meal rate across remaining members.
+        </p>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="closeDeleteMemberModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50">Cancel</button>
+          <button type="button" onclick="confirmDeleteMember()" class="w-2/3 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md flex items-center justify-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Confirm Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: ARCHIVE & START NEW MONTH (MANAGER ONLY)                     -->
+  <!-- ===================================================================== -->
+  <div id="new-month-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+      <div class="bg-brand-600 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base leading-tight">Archive & Start New Month</h3>
+            <p class="text-[11px] text-emerald-100">Manager Only • Saves current month & resets fresh</p>
+          </div>
+        </div>
+        <button onclick="closeNewMonthModal()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="new-month-form" class="p-5 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-brand-900 space-y-1">
+          <div class="font-bold">Current Active Month: <span id="nm-current-month-label" class="underline">December 2026</span></div>
+          <p class="text-slate-600 text-[11px]">
+            All meals, bazar trips, deposits, and balances for this month will be saved into <strong>Monthly History</strong> so anyone can view them anytime.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">New Month (YYYY-MM)</label>
+          <input
+            id="nm-target-month"
+            type="month"
+            required
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-bold"
+          />
+        </div>
+
+        <p class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+          For the new month, daily meals start at <strong>0</strong>, bazar list starts at <strong>৳0.00</strong>, and deposits start fresh for the new month while keeping your messmate roster intact.
+        </p>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="closeNewMonthModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="w-2/3 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md flex items-center justify-center gap-1.5">
+            <i data-lucide="archive" class="w-4 h-4"></i>
+            <span>Archive & Start Month</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & GOOGLE SHEETS DATA STORE                          -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. CONFIGURE YOUR PREDEFINED MESSMATE EMAILS & ROLES HERE
+     *    - role: 'manager' -> Can view all + edit Bazar, Meals, Deposits, Fixed Cost, Members, Months
+     *    - role: 'member'  -> Can view all + Add Daily Bazar ONLY
+     * =========================================================================
+     */
+    const DEFAULT_ALLOWED_USERS = {
+      "rajib.das4445@gmail.com":   { name: "Rajib Das",   role: "manager", avatar: "R" },
+      "banikapon7@gmail.com":    { name: "Apon Banik",  role: "member",  avatar: "A" },
+      "bishal.paul2016@gmail.com":  { name: "Bishal Paul", role: "member",  avatar: "B" },
+      "swapnoswpn@gmail.com": { name: "Subrata",     role: "member",  avatar: "S" }
+    };
+
+    const STORAGE_KEYS = {
+      USER: "flat6b_logged_in_user_v1",
+      DATA: "flat6b_mess_data_v2",
+      API_URL: "flat6b_apps_script_url_v1",
+      CUSTOM_USERS: "flat6b_custom_users_v1"
+    };
+
+    function getAllowedUsers() {
+      let custom = {};
+      try {
+        custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_USERS) || "{}");
+      } catch (e) {
+        custom = {};
+      }
+      return { ...DEFAULT_ALLOWED_USERS, ...custom };
+    }
+
+    function getMembers() {
+      if (messData && Array.isArray(messData.members) && messData.members.length > 0) {
+        return messData.members;
+      }
+      return ["Rajib Das", "Apon Banik", "Bishal Paul", "Subrata"];
+    }
+
+    function getDaysInMonth(yearMonth) {
+      const [yStr, mStr] = (yearMonth || "2026-12").split("-");
+      const y = Number(yStr) || 2026;
+      const m = Number(mStr) || 12;
+      return new Date(y, m, 0).getDate();
+    }
+
+    function buildEmptyMonthMeals(yearMonth, membersList) {
+      const days = getDaysInMonth(yearMonth);
+      const list = membersList && membersList.length ? membersList : getMembers();
+      return Array.from({ length: days }, (_, idx) => {
+        const day = String(idx + 1).padStart(2, "0");
+        const mealsObj = {};
+        list.forEach(m => { mealsObj[m] = 0; });
+        return {
+          date: `${yearMonth}-${day}`,
+          meals: mealsObj
+        };
+      });
+    }
+
+    function getNextYearMonth(yearMonth) {
+      const [yStr, mStr] = (yearMonth || "2026-12").split("-");
+      let y = Number(yStr) || 2026;
+      let m = Number(mStr) || 12;
+      m += 1;
+      if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+      return `${y}-${String(m).padStart(2, "0")}`;
+    }
+
+    function formatMonthLabel(yearMonth) {
+      if (!yearMonth) return "December 2026";
+      const [yStr, mStr] = yearMonth.split("-");
+      const months = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      const mIdx = Math.max(0, Math.min(11, (Number(mStr) || 1) - 1));
+      return `${months[mIdx]} ${yStr}`;
+    }
+
+    /**
+     * =========================================================================
+     * 2. DEFAULT DATA (Pre-loaded with your exact Flat 6B December 2026 Sheet)
+     * =========================================================================
+     */
+    const DEFAULT_MESS_DATA = {
+      activeMonth: "2026-12",
+      monthlyArchives: {},
+      members: ["Rajib Das", "Apon Banik", "Bishal Paul", "Subrata"],
+      fixedCosts: {
+        "Rajib Das": 0,
+        "Apon Banik": 0,
+        "Bishal Paul": 0,
+        "Subrata": 0
+      },
+      bazarTrips: [
+        {
+          id: "trip-2026-12-12",
+          date: "2026-12-12",
+          shopper: "Apon Banik",
+          status: "Not Deposited",
+          memo: "Test Trip",
+          items: [
+            { name: "test", price: 112.0 },
+            { name: "test 2", price: 1050.0 }
+          ]
+        },
+        {
+          id: "trip-2026-12-09",
+          date: "2026-12-09",
+          shopper: "Rajib Das",
+          status: "Not Deposited",
+          memo: "Daily Veg & Spices",
+          items: [
+            { name: "Pata kopi + ada", price: 100.0 },
+            { name: "holud, morich gura, jira, gorom mosla", price: 190.0 },
+            { name: "alu + piyaz", price: 110.0 }
+          ]
+        },
+        {
+          id: "trip-2026-12-08",
+          date: "2026-12-08",
+          shopper: "Rajib Das",
+          status: "Not Deposited",
+          memo: "Weekly Bazar",
+          items: [
+            { name: "Weekly Bazar (Rice, Meat, Fish & Groceries)", price: 1265.0 }
+          ]
+        },
+        {
+          id: "trip-2026-12-07",
+          date: "2026-12-07",
+          shopper: "Apon Banik",
+          status: "Deposited",
+          memo: "Daily Essentials",
+          items: [
+            { name: "Daily Essentials & Green Chili", price: 45.0 }
+          ]
+        },
+        {
+          id: "trip-2026-12-05",
+          date: "2026-12-05",
+          shopper: "Subrata",
+          status: "Deposited",
+          memo: "Major Bazar",
+          items: [
+            { name: "Major Bazar (Chicken, Oil, Lentils, Vegetables)", price: 1300.0 }
+          ]
+        },
+        {
+          id: "trip-2026-12-02",
+          date: "2026-12-02",
+          shopper: "Rajib Das",
+          status: "Deposited",
+          memo: "Vegetables & Eggs",
+          items: [
+            { name: "Vegetables, Eggs & Spices", price: 360.0 }
+          ]
+        },
+        {
+          id: "trip-2026-12-01",
+          date: "2026-12-01",
+          shopper: "Bishal Paul",
+          status: "Deposited",
+          memo: "Opening Bazar",
+          items: [
+            { name: "Month Opening Bazar (Fish, Vegetables, Staples)", price: 635.0 }
+          ]
+        }
+      ],
+      dailyMeals: [
+        { date: "2026-12-01", meals: { "Rajib Das": 2.0, "Apon Banik": 2.0, "Bishal Paul": 0.5, "Subrata": 1.0 } },
+        { date: "2026-12-02", meals: { "Rajib Das": 2.0, "Apon Banik": 2.0, "Bishal Paul": 0.5, "Subrata": 1.0 } },
+        { date: "2026-12-03", meals: { "Rajib Das": 2.0, "Apon Banik": 1.5, "Bishal Paul": 0.5, "Subrata": 0.5 } },
+        { date: "2026-12-04", meals: { "Rajib Das": 2.0, "Apon Banik": 2.0, "Bishal Paul": 0.5, "Subrata": 1.0 } },
+        { date: "2026-12-05", meals: { "Rajib Das": 2.0, "Apon Banik": 2.0, "Bishal Paul": 0.5, "Subrata": 0.5 } },
+        { date: "2026-12-06", meals: { "Rajib Das": 2.0, "Apon Banik": 1.5, "Bishal Paul": 0.5, "Subrata": 0.5 } },
+        { date: "2026-12-07", meals: { "Rajib Das": 2.0, "Apon Banik": 1.5, "Bishal Paul": 0.5, "Subrata": 0.5 } },
+        { date: "2026-12-08", meals: { "Rajib Das": 1.5, "Apon Banik": 1.5, "Bishal Paul": 0.0, "Subrata": 0.5 } },
+        { date: "2026-12-09", meals: { "Rajib Das": 2.0, "Apon Banik": 1.5, "Bishal Paul": 0.0, "Subrata": 0.5 } },
+        ...Array.from({ length: 22 }, (_, i) => {
+          const day = String(i + 10).padStart(2, "0");
+          return {
+            date: `2026-12-${day}`,
+            meals: { "Rajib Das": 0, "Apon Banik": 0, "Bishal Paul": 0, "Subrata": 0 }
+          };
+        })
+      ],
+      deposits: [
+        { id: "dep-1", date: "2026-12-01", member: "Rajib Das",   amount: 1200, method: "Cash", notes: "Initial December Deposit" },
+        { id: "dep-2", date: "2026-12-01", member: "Apon Banik",  amount: 1100, method: "Cash", notes: "Initial December Deposit" },
+        { id: "dep-3", date: "2026-12-01", member: "Bishal Paul", amount: 1000, method: "Cash", notes: "Initial December Deposit" },
+        { id: "dep-4", date: "2026-12-01", member: "Subrata",     amount: 1030, method: "Cash", notes: "Initial December Deposit" }
+      ]
+    };
+
+    // State
+    let currentUser = null;
+    let messData = loadLocalData();
+    let viewingMonth = messData.activeMonth || "2026-12";
+    let expandedTrips = new Set(["trip-2026-12-12", "trip-2026-12-09"]);
+    let currentBazarFilter = "ALL";
+    let pendingDeleteMember = null;
+
+    function isViewingArchive() {
+      return Boolean(viewingMonth && messData.activeMonth && viewingMonth !== messData.activeMonth);
+    }
+
+    function getActiveMonthRecords() {
+      if (isViewingArchive() && messData.monthlyArchives && messData.monthlyArchives[viewingMonth]) {
+        const arch = messData.monthlyArchives[viewingMonth];
+        return {
+          members: arch.members || getMembers(),
+          fixedCosts: arch.fixedCosts || {},
+          bazarTrips: arch.bazarTrips || [],
+          dailyMeals: arch.dailyMeals || [],
+          deposits: arch.deposits || []
+        };
+      }
+      return {
+        members: getMembers(),
+        fixedCosts: messData.fixedCosts || {},
+        bazarTrips: messData.bazarTrips || [],
+        dailyMeals: messData.dailyMeals || [],
+        deposits: messData.deposits || []
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 3. AUTHENTICATION & PERSISTENT SESSION
+     * =========================================================================
+     */
+    function initAuth() {
+      const allowedUsers = getAllowedUsers();
+      const savedUserJson = localStorage.getItem(STORAGE_KEYS.USER);
+      if (savedUserJson) {
+        try {
+          const parsed = JSON.parse(savedUserJson);
+          if (parsed && allowedUsers[parsed.email]) {
+            currentUser = { email: parsed.email, ...allowedUsers[parsed.email] };
+            showAppShell();
+            return;
+          }
+        } catch (e) {
+          localStorage.removeItem(STORAGE_KEYS.USER);
+        }
+      }
+      document.getElementById("login-screen").classList.remove("hidden");
+      document.getElementById("app-shell").classList.add("hidden");
+      lucide.createIcons();
+    }
+
+    document.getElementById("login-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const emailInput = document.getElementById("login-email").value.trim().toLowerCase();
+      const remember = document.getElementById("remember-me").checked;
+      attemptLogin(emailInput, remember);
+    });
+
+    function quickLogin(email) {
+      document.getElementById("login-email").value = email;
+      attemptLogin(email, true);
+    }
+
+    function attemptLogin(email, remember) {
+      const allowedUsers = getAllowedUsers();
+      const errorEl = document.getElementById("login-error");
+      if (!allowedUsers[email]) {
+        errorEl.classList.remove("hidden");
+        return;
+      }
+      errorEl.classList.add("hidden");
+      currentUser = { email, ...allowedUsers[email] };
+
+      if (remember) {
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify({ email }));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.USER);
+      }
+
+      showToast(`Welcome back, ${currentUser.name}!`, "success");
+      showAppShell();
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(STORAGE_KEYS.USER);
+      currentUser = null;
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("login-screen").classList.remove("hidden");
+      showToast("Logged out successfully.", "info");
+    }
+
+    function isManager() {
+      return currentUser && currentUser.role === "manager";
+    }
+
+    function getMemberRoleLabel(memberName) {
+      const allowedUsers = getAllowedUsers();
+      const matchedEmail = Object.keys(allowedUsers).find(
+        email => allowedUsers[email] && allowedUsers[email].name === memberName
+      );
+      return matchedEmail && allowedUsers[matchedEmail].role === "manager" ? "Manager" : "Member";
+    }
+
+    function showAppShell() {
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+
+      // Update User Badges
+      document.getElementById("user-avatar").textContent = currentUser.avatar;
+      document.getElementById("user-display-name").textContent = currentUser.name;
+      document.getElementById("mobile-user-name").textContent = currentUser.name;
+
+      const roleText = isManager() ? "Manager" : "Member";
+      document.getElementById("user-role-label").textContent = roleText;
+
+      const mobileBadge = document.getElementById("mobile-role-badge");
+      mobileBadge.textContent = isManager() ? "Manager" : "Member";
+      mobileBadge.className = isManager()
+        ? "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400 text-brand-950"
+        : "px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white";
+
+      // Role-based UI visibility
+      const managerAccess = isManager();
+      const archivedView = isViewingArchive();
+      document.getElementById("btn-quick-deposit").style.display = (managerAccess && !archivedView) ? "inline-flex" : "none";
+      document.getElementById("deposit-add-wrapper").style.display = (managerAccess && !archivedView) ? "block" : "none";
+      document.getElementById("header-add-member-btn").style.display = (managerAccess && !archivedView) ? "inline-flex" : "none";
+      document.getElementById("summary-add-member-btn").style.display = (managerAccess && !archivedView) ? "inline-flex" : "none";
+      document.getElementById("header-new-month-btn").style.display = managerAccess ? "inline-flex" : "none";
+
+      // Restrict Sheet API navigation & view strictly to Manager role
+      const desktopApiNav = document.getElementById("desktop-nav-api");
+      const mobileApiNav = document.getElementById("mobile-nav-api");
+      const setupSection = document.getElementById("tab-setup");
+      if (desktopApiNav) desktopApiNav.style.display = managerAccess ? "inline-flex" : "none";
+      if (mobileApiNav) mobileApiNav.style.display = managerAccess ? "flex" : "none";
+      if (setupSection && !managerAccess) setupSection.classList.add("hidden");
+
+      const mealsLockBadge = document.getElementById("meals-role-lock");
+      if (archivedView) {
+        mealsLockBadge.textContent = "Archived";
+        mealsLockBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
+      } else if (isManager()) {
+        mealsLockBadge.textContent = "Manager";
+        mealsLockBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-brand-700";
+      } else {
+        mealsLockBadge.textContent = "Member";
+        mealsLockBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700";
+      }
+
+      document.getElementById("permission-hint").textContent = archivedView
+        ? `Viewing saved history for ${formatMonthLabel(viewingMonth)} (read-only).`
+        : isManager()
+          ? "Logged in as Manager — you can start new months, add/remove members, add bazar, update meals, and record deposits."
+          : "Logged in as Member — you can view all mess calculations and add your daily bazar expenses.";
+
+      // Load saved API URL into Setup input
+      const savedUrl = localStorage.getItem(STORAGE_KEYS.API_URL) || "";
+      document.getElementById("apps-script-url").value = savedUrl;
+      updateSyncBadge();
+
+      // Populate Backend Script Code preview (Manager only)
+      renderSheetApi();
+
+      switchTab("summary");
+      renderAll();
+
+      // If live URL is configured, fetch fresh sheet state
+      if (savedUrl) {
+        syncWithGoogleSheet(false);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. STORAGE, MONTH ARCHIVE & CALCULATIONS ENGINE
+     * =========================================================================
+     */
+    function loadLocalData() {
+      const saved = localStorage.getItem(STORAGE_KEYS.DATA);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (!parsed.activeMonth) parsed.activeMonth = "2026-12";
+          if (!parsed.monthlyArchives) parsed.monthlyArchives = {};
+          if (!Array.isArray(parsed.members) || parsed.members.length === 0) {
+            parsed.members = Object.keys(parsed.fixedCosts || DEFAULT_MESS_DATA.fixedCosts);
+          }
+          return parsed;
+        } catch (e) {
+          console.error("Failed to parse saved mess data", e);
+        }
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_MESS_DATA));
+    }
+
+    function saveLocalData() {
+      localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(messData));
+    }
+
+    function renderMonthControls() {
+      const activeMonth = messData.activeMonth || "2026-12";
+      if (!viewingMonth) viewingMonth = activeMonth;
+
+      const archiveKeys = Object.keys(messData.monthlyArchives || {}).sort((a, b) => b.localeCompare(a));
+      const allMonths = Array.from(new Set([activeMonth, ...archiveKeys])).sort((a, b) => b.localeCompare(a));
+
+      const selector = document.getElementById("month-selector");
+      if (selector) {
+        selector.innerHTML = allMonths.map(ym => {
+          const suffix = ym === activeMonth ? " (Active)" : " (Archive)";
+          return `<option value="${ym}" ${ym === viewingMonth ? "selected" : ""}>${formatMonthLabel(ym)}${suffix}</option>`;
+        }).join("");
+      }
+
+      const archived = isViewingArchive();
+      const archivePill = document.getElementById("archive-status-pill");
+      if (archivePill) archivePill.classList.toggle("hidden", !archived);
+
+      const banner = document.getElementById("history-view-banner");
+      if (banner) {
+        banner.classList.toggle("hidden", !archived);
+        if (archived) {
+          document.getElementById("history-banner-month").textContent = formatMonthLabel(viewingMonth);
+          document.getElementById("history-active-month-label").textContent = formatMonthLabel(activeMonth);
+        }
+      }
+
+      const subtitle = document.getElementById("mess-summary-subtitle");
+      if (subtitle) {
+        subtitle.textContent = archived
+          ? `Archived snapshot for ${formatMonthLabel(viewingMonth)}`
+          : `Overall ${formatMonthLabel(viewingMonth)} mess overview`;
+      }
+
+      const mobileDateEl = document.getElementById("mobile-last-updated");
+      if (mobileDateEl) {
+        mobileDateEl.textContent = formatMonthLabel(viewingMonth);
+      }
+
+      const mealsTitle = document.getElementById("meals-tab-title");
+      if (mealsTitle) {
+        mealsTitle.textContent = `Daily Meals Matrix • ${formatMonthLabel(viewingMonth)}`;
+      }
+    }
+
+    function selectMonth(ym) {
+      if (!ym) return;
+      viewingMonth = ym;
+      expandedTrips.clear();
+      const viewState = getActiveMonthRecords();
+      if (viewState.bazarTrips.length > 0) {
+        expandedTrips.add(viewState.bazarTrips[0].id);
+      }
+      if (currentUser) {
+        showAppShell();
+      } else {
+        renderAll();
+      }
+      showToast(`Viewing ${formatMonthLabel(viewingMonth)} records.`, "info");
+    }
+
+    function returnToActiveMonth() {
+      selectMonth(messData.activeMonth || "2026-12");
+    }
+
+    function openNewMonthModal() {
+      if (!isManager()) {
+        showToast("Only the Mess Manager can archive a month and start a new month.", "error");
+        return;
+      }
+      const currentYM = messData.activeMonth || "2026-12";
+      document.getElementById("nm-current-month-label").textContent = formatMonthLabel(currentYM);
+      document.getElementById("nm-target-month").value = getNextYearMonth(currentYM);
+      document.getElementById("new-month-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeNewMonthModal() {
+      document.getElementById("new-month-modal").classList.add("hidden");
+    }
+
+    document.getElementById("new-month-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!isManager()) return;
+
+      const currentYM = messData.activeMonth || "2026-12";
+      const nextYM = document.getElementById("nm-target-month").value;
+      if (!nextYM) {
+        showToast("Please select a valid target month.", "error");
+        return;
+      }
+      if (nextYM === currentYM) {
+        showToast("Target month is already the active month.", "error");
+        return;
+      }
+
+      const members = getMembers();
+      const currentMetrics = computeMessMetrics();
+
+      // 1. Save full snapshot of the finishing month into monthlyArchives
+      if (!messData.monthlyArchives) messData.monthlyArchives = {};
+      messData.monthlyArchives[currentYM] = {
+        month: currentYM,
+        archivedAt: new Date().toISOString(),
+        members: [...members],
+        fixedCosts: { ...(messData.fixedCosts || {}) },
+        bazarTrips: JSON.parse(JSON.stringify(messData.bazarTrips || [])),
+        dailyMeals: JSON.parse(JSON.stringify(messData.dailyMeals || [])),
+        deposits: JSON.parse(JSON.stringify(messData.deposits || [])),
+        summarySnapshot: {
+          totalMeals: currentMetrics.totalMeals,
+          totalBazar: currentMetrics.totalBazar,
+          mealRate: currentMetrics.mealRate,
+          totalDeposit: currentMetrics.totalDeposit,
+          messBalance: currentMetrics.messBalance,
+          breakdown: currentMetrics.breakdown
+        }
+      };
+
+      // 2. Reset active records for the new month while keeping members & fixed costs
+      const resetFixed = {};
+      members.forEach(m => {
+        resetFixed[m] = Number((messData.fixedCosts && messData.fixedCosts[m]) || 0);
+      });
+
+      messData.activeMonth = nextYM;
+      messData.fixedCosts = resetFixed;
+      messData.bazarTrips = [];
+      messData.dailyMeals = buildEmptyMonthMeals(nextYM, members);
+      messData.deposits = [];
+
+      viewingMonth = nextYM;
+      expandedTrips.clear();
+
+      saveLocalData();
+      closeNewMonthModal();
+      showAppShell();
+
+      pushChangeToSheet({
+        action: "startNewMonth",
+        fromMonth: currentYM,
+        toMonth: nextYM,
+        archiveSnapshot: messData.monthlyArchives[currentYM]
+      });
+
+      showToast(`Archived ${formatMonthLabel(currentYM)} and started ${formatMonthLabel(nextYM)} fresh!`, "success");
+    });
+
+    function syncMemberDropdowns() {
+      const viewState = getActiveMonthRecords();
+      const members = viewState.members && viewState.members.length ? viewState.members : getMembers();
+      const optionsHtml = members.map(m => `<option value="${m}">${m}</option>`).join("");
+
+      const bazarShopper = document.getElementById("bazar-shopper");
+      if (bazarShopper) bazarShopper.innerHTML = optionsHtml;
+
+      const depMember = document.getElementById("dep-member");
+      if (depMember) depMember.innerHTML = optionsHtml;
+
+      const depFilter = document.getElementById("deposit-member-filter");
+      if (depFilter) {
+        const prev = depFilter.value || "ALL";
+        depFilter.innerHTML = `<option value="ALL">All Members</option>` + optionsHtml;
+        depFilter.value = members.includes(prev) ? prev : "ALL";
+      }
+    }
+
+    function computeMessMetrics() {
+      const viewState = getActiveMonthRecords();
+      const members = viewState.members && viewState.members.length ? viewState.members : getMembers();
+
+      // 1. Member Meals
+      const memberMeals = {};
+      members.forEach(m => { memberMeals[m] = 0; });
+      let totalMeals = 0;
+
+      viewState.dailyMeals.forEach(row => {
+        members.forEach(m => {
+          const val = Number((row.meals && row.meals[m]) || 0);
+          memberMeals[m] += val;
+          totalMeals += val;
+        });
+      });
+
+      // 2. Total Bazar Cost
+      let totalBazar = 0;
+      viewState.bazarTrips.forEach(trip => {
+        trip.items.forEach(item => {
+          totalBazar += Number(item.price || 0);
+        });
+      });
+
+      // 3. Meal Rate
+      const mealRate = totalMeals > 0 ? totalBazar / totalMeals : 0;
+
+      // 4. Member Deposits
+      const memberDeposits = {};
+      members.forEach(m => { memberDeposits[m] = 0; });
+      let totalDeposit = 0;
+      viewState.deposits.forEach(dep => {
+        const amt = Number(dep.amount || 0);
+        if (memberDeposits[dep.member] !== undefined) {
+          memberDeposits[dep.member] += amt;
+        }
+        totalDeposit += amt;
+      });
+
+      // 5. Mess Balance
+      const messBalance = totalDeposit - totalBazar;
+
+      // 6. Member Breakdown
+      let dueCount = 0;
+      const breakdown = members.map(member => {
+        const meals = memberMeals[member] || 0;
+        const mealCost = meals * mealRate;
+        const fixedCost = Number((viewState.fixedCosts && viewState.fixedCosts[member]) || 0);
+        const totalCost = mealCost + fixedCost;
+        const deposit = memberDeposits[member] || 0;
+        const finalBalance = deposit - totalCost;
+        if (finalBalance < -0.01) dueCount++;
+        return {
+          member,
+          meals,
+          mealCost,
+          fixedCost,
+          totalCost,
+          deposit,
+          finalBalance
+        };
+      });
+
+      return {
+        totalMeals,
+        totalBazar,
+        mealRate,
+        totalDeposit,
+        messBalance,
+        dueCount,
+        breakdown
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 5. RENDERING ALL TABS
+     * =========================================================================
+     */
+    function renderAll() {
+      renderMonthControls();
+      syncMemberDropdowns();
+      const metrics = computeMessMetrics();
+      renderSummary(metrics);
+      renderBazarList(metrics);
+      renderMealsTable();
+      renderDeposits(metrics);
+      lucide.createIcons();
+    }
+
+    function formatBDT(num) {
+      const absVal = Math.abs(num).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return (num < -0.005 ? "-৳" : "৳") + absVal;
+    }
+
+    function formatDateNice(isoStr) {
+      if (!isoStr) return { short: "", day: "" };
+      const [y, m, d] = isoStr.split("-");
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const dt = new Date(Number(y), Number(m) - 1, Number(d));
+      const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      return {
+        short: `${d} ${months[Number(m) - 1]}, ${y}`,
+        day: days[dt.getDay()]
+      };
+    }
+
+    function renderSummary(metrics) {
+      const totalMealsEl = document.getElementById("kpi-total-meals");
+      const bazarCostEl = document.getElementById("kpi-bazar-cost");
+      const mealRateEl = document.getElementById("kpi-meal-rate");
+      const totalDepositEl = document.getElementById("kpi-total-deposit");
+      const messBalanceEl = document.getElementById("kpi-mess-balance");
+
+      if (totalMealsEl) totalMealsEl.textContent = metrics.totalMeals.toFixed(1);
+      if (bazarCostEl) bazarCostEl.textContent = formatBDT(metrics.totalBazar);
+      if (mealRateEl) mealRateEl.textContent = formatBDT(metrics.mealRate);
+      if (totalDepositEl) totalDepositEl.textContent = formatBDT(metrics.totalDeposit);
+      if (messBalanceEl) messBalanceEl.textContent = formatBDT(metrics.messBalance);
+
+      const balCard = document.getElementById("kpi-balance-card");
+      const balIconWrap = document.getElementById("kpi-balance-icon-wrap");
+      const balSub = document.getElementById("kpi-balance-sub");
+      if (balCard && balIconWrap && messBalanceEl && balSub) {
+        if (metrics.messBalance >= 0) {
+          balCard.className = "col-span-2 rounded-2xl p-3.5 bg-emerald-50/80 border border-emerald-200 text-center";
+          balIconWrap.className = "w-8 h-8 rounded-xl bg-emerald-100 text-brand-700 flex items-center justify-center mx-auto mb-1.5";
+          messBalanceEl.className = "text-lg sm:text-xl font-extrabold text-brand-700";
+          balSub.className = "text-[11px] font-bold uppercase tracking-wider text-brand-700 mt-0.5";
+          balSub.textContent = "Mess Balance • Surplus";
+        } else {
+          balCard.className = "col-span-2 rounded-2xl p-3.5 bg-rose-50/80 border border-rose-200 text-center";
+          balIconWrap.className = "w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto mb-1.5";
+          messBalanceEl.className = "text-lg sm:text-xl font-extrabold text-rose-700";
+          balSub.className = "text-[11px] font-bold uppercase tracking-wider text-rose-600 mt-0.5";
+          balSub.textContent = "Mess Balance • Deficit";
+        }
+      }
+
+      const dueCountBadge = document.getElementById("due-count-badge");
+      if (dueCountBadge) dueCountBadge.textContent = `${metrics.dueCount} Due`;
+
+      // Render Personal "My Summary" Card for Currently Logged-In User
+      const myRecord = currentUser
+        ? metrics.breakdown.find(b => b.member === currentUser.name) || metrics.breakdown[0]
+        : null;
+
+      if (myRecord) {
+        const roleLabel = isManager() ? "Manager" : "Member";
+        document.getElementById("my-summary-user-badge").textContent = `${myRecord.member} • ${roleLabel}`;
+        document.getElementById("my-total-meal").textContent = myRecord.meals.toFixed(1);
+        document.getElementById("my-meal-cost").textContent = formatBDT(myRecord.mealCost);
+        document.getElementById("my-total-cost").textContent = formatBDT(myRecord.totalCost);
+        document.getElementById("my-total-deposit").textContent = formatBDT(myRecord.deposit);
+
+        const myBalCard = document.getElementById("my-balance-card");
+        const myBalIconWrap = document.getElementById("my-balance-icon-wrap");
+        const myBalValue = document.getElementById("my-balance-value");
+        const myBalStatus = document.getElementById("my-balance-status");
+        const isMyDue = myRecord.finalBalance < -0.01;
+
+        myBalValue.textContent = formatBDT(myRecord.finalBalance);
+        if (isMyDue) {
+          myBalCard.className = "col-span-2 rounded-2xl p-3.5 bg-rose-50/80 border border-rose-200 text-center";
+          myBalIconWrap.className = "w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto mb-1.5";
+          myBalIconWrap.innerHTML = '<i data-lucide="trending-down" class="w-4 h-4"></i>';
+          myBalValue.className = "text-lg sm:text-xl font-extrabold text-rose-700";
+          myBalStatus.className = "text-[11px] font-bold uppercase tracking-wider text-rose-600 mt-0.5";
+          myBalStatus.textContent = "Balance • Due (Pay)";
+        } else {
+          myBalCard.className = "col-span-2 rounded-2xl p-3.5 bg-emerald-50/80 border border-emerald-200 text-center";
+          myBalIconWrap.className = "w-8 h-8 rounded-xl bg-emerald-100 text-brand-700 flex items-center justify-center mx-auto mb-1.5";
+          myBalIconWrap.innerHTML = '<i data-lucide="trending-up" class="w-4 h-4"></i>';
+          myBalValue.className = "text-lg sm:text-xl font-extrabold text-brand-700";
+          myBalStatus.className = "text-[11px] font-bold uppercase tracking-wider text-brand-700 mt-0.5";
+          myBalStatus.textContent = "Balance • Refund (Receive)";
+        }
+      }
+
+      // Render Member Breakdown Cards
+      const grid = document.getElementById("member-cards-grid");
+      const canDeleteAny = isManager() && !isViewingArchive() && metrics.breakdown.length > 1;
+      const palette = ["bg-emerald-600", "bg-lime-600", "bg-amber-600", "bg-cyan-600", "bg-indigo-600", "bg-teal-600"];
+
+      grid.innerHTML = metrics.breakdown.map((item, idx) => {
+        const isDue = item.finalBalance < -0.01;
+        const isCurrentUser = currentUser && currentUser.name === item.member;
+        const avatarBg = palette[idx % palette.length];
+        const showDeleteBtn = canDeleteAny && !isCurrentUser;
+        const memberRoleLabel = getMemberRoleLabel(item.member);
+
+        return `
+          <div class="bg-white rounded-2xl p-4 sm:p-5 card-shadow border ${isCurrentUser ? "border-brand-500 ring-1 ring-brand-500/30" : "border-slate-100"} space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl ${avatarBg} text-white font-extrabold text-base flex items-center justify-center shadow-xs shrink-0">
+                  ${item.member.charAt(0).toUpperCase()}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="font-extrabold text-slate-900 text-base truncate">${item.member}</h3>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${memberRoleLabel === "Manager" ? "bg-brand-100 text-brand-800" : "bg-slate-100 text-slate-600"} shrink-0">${memberRoleLabel}</span>
+                    ${isCurrentUser ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-brand-700 shrink-0">You</span>' : ""}
+                  </div>
+                  <p class="text-xs text-slate-500">${item.meals.toFixed(1)} meals • Rate ${formatBDT(metrics.mealRate)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full ${isDue ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-brand-700"}">
+                  ${isDue ? "Due (Pay)" : "Refund (Receive)"}
+                </span>
+                ${showDeleteBtn ? `
+                  <button
+                    type="button"
+                    onclick="openDeleteMemberModal('${item.member.replace(/'/g, "\\'")}')"
+                    title="Delete ${item.member}"
+                    class="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition"
+                  >
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs px-1">
+              <div>
+                <span class="text-slate-500">Deposit:</span>
+                <span class="font-extrabold text-brand-700 ml-1">${formatBDT(item.deposit)}</span>
+              </div>
+              <div>
+                <span class="text-slate-500">Total Cost:</span>
+                <span class="font-extrabold text-slate-800 ml-1">${formatBDT(item.totalCost)}</span>
+              </div>
+            </div>
+
+            <div class="rounded-xl px-4 py-3 flex items-center justify-between ${isDue ? "bg-rose-50 border border-rose-200 text-rose-800" : "bg-emerald-50 border border-emerald-200 text-brand-800"}">
+              <span class="text-xs font-bold uppercase tracking-wider">Final Balance</span>
+              <span class="text-base font-extrabold">${formatBDT(item.finalBalance)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateFixedCost(member, val) {
+      if (!isManager() || isViewingArchive()) return;
+      messData.fixedCosts[member] = Math.max(0, Number(val) || 0);
+      saveLocalData();
+      renderAll();
+      pushChangeToSheet({ action: "updateFixedCost", month: messData.activeMonth, member, amount: messData.fixedCosts[member] });
+      showToast(`Updated ${member}'s fixed cost to ৳${messData.fixedCosts[member]}`, "success");
+    }
+
+    /**
+     * =========================================================================
+     * 6. BAZAR LIST (ACCORDION BY DATE + MULTI-ITEM MODAL)
+     * =========================================================================
+     */
+    function setBazarFilter(filter) {
+      currentBazarFilter = filter;
+      document.querySelectorAll(".bfilter-btn").forEach(btn => {
+        if (btn.dataset.bfilter === filter) {
+          btn.className = "bfilter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-600 text-white";
+        } else {
+          btn.className = "bfilter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200";
+        }
+      });
+      renderBazarList(computeMessMetrics());
+    }
+
+    function toggleTripAccordion(tripId) {
+      if (expandedTrips.has(tripId)) {
+        expandedTrips.delete(tripId);
+      } else {
+        expandedTrips.add(tripId);
+      }
+      renderBazarList(computeMessMetrics());
+    }
+
+    function toggleAllBazarAccordions() {
+      const viewState = getActiveMonthRecords();
+      if (expandedTrips.size > 0) {
+        expandedTrips.clear();
+      } else {
+        viewState.bazarTrips.forEach(t => expandedTrips.add(t.id));
+      }
+      renderBazarList(computeMessMetrics());
+    }
+
+    function renderBazarList(metrics) {
+      document.getElementById("bazar-header-total").textContent = `Total: ${formatBDT(metrics.totalBazar)}`;
+      const addBtn = document.getElementById("btn-add-bazar-tab");
+      if (addBtn) addBtn.style.display = isViewingArchive() ? "none" : "inline-flex";
+
+      const viewState = getActiveMonthRecords();
+      const filtered = viewState.bazarTrips
+        .filter(t => currentBazarFilter === "ALL" || t.status === currentBazarFilter)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const container = document.getElementById("bazar-accordion-list");
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center card-shadow border border-slate-100">
+            <p class="text-sm font-bold text-slate-700">No bazar trips found for ${formatMonthLabel(viewingMonth)}.</p>
+            <p class="text-xs text-slate-400 mt-1">${isViewingArchive() ? "This archived month had no entries under this filter." : 'Click "+ Add Bazar" to log a shopping trip.'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const canEditBazar = isManager() && !isViewingArchive();
+
+      container.innerHTML = filtered.map(trip => {
+        const isOpen = expandedTrips.has(trip.id);
+        const dateInfo = formatDateNice(trip.date);
+        const tripSubtotal = trip.items.reduce((acc, it) => acc + Number(it.price || 0), 0);
+        const isDeposited = trip.status === "Deposited";
+        const shopperRoleLabel = getMemberRoleLabel(trip.shopper);
+
+        return `
+          <div class="bg-white rounded-2xl card-shadow border border-slate-100 overflow-hidden">
+            <!-- Clickable Date Summary Header -->
+            <div
+              onclick="toggleTripAccordion('${trip.id}')"
+              class="p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/80 transition select-none"
+            >
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-extrabold text-slate-900 text-base">${dateInfo.short}</h3>
+                  <span class="text-[11px] font-semibold text-slate-400">• ${trip.items.length} item(s)</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${dateInfo.day} • Shopper: <strong class="text-slate-700">${trip.shopper}</strong> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 ml-1">${shopperRoleLabel}</span></p>
+              </div>
+
+              <div class="flex items-center gap-2.5">
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-brand-700 font-extrabold text-sm border border-emerald-200/70">
+                  ৳${tripSubtotal.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                </span>
+                <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+                  <i data-lucide="${isOpen ? "chevron-up" : "chevron-down"}" class="w-4 h-4"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Expanded Item Breakdown -->
+            ${isOpen ? `
+              <div class="border-t border-slate-100 bg-slate-50/50 px-4 py-3.5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+                  <div class="flex items-center gap-1.5 text-xs font-bold text-brand-700">
+                    <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                    <span>${trip.shopper}</span>
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100/80 text-brand-800">${shopperRoleLabel}</span>
+                    ${trip.memo ? `<span class="text-slate-400 font-normal">(${trip.memo})</span>` : ""}
+                  </div>
+
+                  ${canEditBazar ? `
+                    <button
+                      onclick="toggleBazarDepositStatus('${trip.id}')"
+                      title="Click to toggle deposit status"
+                      class="text-[11px] font-bold px-2.5 py-1 rounded-full border flex items-center gap-1 transition ${
+                        isDeposited
+                          ? "bg-emerald-100 text-brand-800 border-emerald-300"
+                          : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
+                      }"
+                    >
+                      <i data-lucide="${isDeposited ? "check-circle-2" : "alert-circle"}" class="w-3 h-3"></i>
+                      <span>${trip.status} (Tap to switch)</span>
+                    </button>
+                  ` : `
+                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                      isDeposited
+                        ? "bg-emerald-100 text-brand-800 border-emerald-300"
+                        : "bg-rose-50 text-rose-700 border-rose-200"
+                    }">
+                      ${trip.status}
+                    </span>
+                  `}
+                </div>
+
+                <div class="space-y-2">
+                  ${trip.items.map(item => `
+                    <div class="flex items-center justify-between text-sm py-1 px-2 rounded-lg bg-white border border-slate-100">
+                      <div class="flex items-center gap-2 text-slate-700">
+                        <span class="text-slate-400 text-xs">↳</span>
+                        <span class="font-medium">${item.name}</span>
+                      </div>
+                      <span class="font-bold text-slate-900">৳${Number(item.price).toFixed(1)}</span>
+                    </div>
+                  `).join("")}
+                </div>
+
+                <div class="flex items-center justify-between pt-1 text-xs">
+                  ${canEditBazar ? `
+                    <button onclick="deleteBazarTrip('${trip.id}')" class="text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      <span>Delete Trip</span>
+                    </button>
+                  ` : "<span></span>"}
+                  <span class="font-extrabold text-brand-700">Subtotal: ৳${tripSubtotal.toFixed(2)}</span>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+      lucide.createIcons();
+    }
+
+    function toggleBazarDepositStatus(tripId) {
+      if (!isManager() || isViewingArchive()) return;
+      const trip = messData.bazarTrips.find(t => t.id === tripId);
+      if (!trip) return;
+      trip.status = trip.status === "Deposited" ? "Not Deposited" : "Deposited";
+      saveLocalData();
+      renderAll();
+      pushChangeToSheet({ action: "toggleBazarStatus", month: messData.activeMonth, tripId: trip.id, date: trip.date, status: trip.status });
+      showToast(`Marked ${trip.date} bazar as "${trip.status}"`, "info");
+    }
+
+    function deleteBazarTrip(tripId) {
+      if (!isManager() || isViewingArchive()) return;
+      messData.bazarTrips = messData.bazarTrips.filter(t => t.id !== tripId);
+      saveLocalData();
+      renderAll();
+      showToast("Bazar trip removed.", "info");
+    }
+
+    // Modal Logic for Add Daily Bazar
+    function openBazarModal() {
+      if (isViewingArchive()) {
+        showToast("Switch back to the active month to add new bazar trips.", "info");
+        return;
+      }
+      const activeYM = messData.activeMonth || "2026-12";
+      const todayIso = new Date().toISOString().split("T")[0];
+      document.getElementById("bazar-date").value = todayIso.startsWith(activeYM) ? todayIso : `${activeYM}-01`;
+      document.getElementById("bazar-memo").value = "";
+
+      const shopperSelect = document.getElementById("bazar-shopper");
+      shopperSelect.value = currentUser ? currentUser.name : getMembers()[0];
+      shopperSelect.disabled = !isManager();
+
+      const statusSelect = document.getElementById("bazar-status");
+      statusSelect.value = "Not Deposited";
+      statusSelect.disabled = !isManager();
+
+      const rowsContainer = document.getElementById("bazar-item-rows");
+      rowsContainer.innerHTML = "";
+      addBazarItemRow();
+      addBazarItemRow();
+      updateModalTripSubtotal();
+
+      document.getElementById("bazar-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeBazarModal() {
+      document.getElementById("bazar-modal").classList.add("hidden");
+    }
+
+    function addBazarItemRow() {
+      const container = document.getElementById("bazar-item-rows");
+      const row = document.createElement("div");
+      row.className = "flex items-center gap-2 bazar-item-input-row";
+      row.innerHTML = `
+        <input
+          type="text"
+          placeholder="Item description (e.g., Alu + Piyaz)"
+          class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm item-desc-input"
+        />
+        <input
+          type="number"
+          min="0"
+          step="any"
+          placeholder="৳ Price"
+          oninput="updateModalTripSubtotal()"
+          class="w-24 sm:w-28 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm font-bold text-right item-price-input"
+        />
+        <button
+          type="button"
+          onclick="this.parentElement.remove(); updateModalTripSubtotal();"
+          class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+          title="Remove item"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      `;
+      container.appendChild(row);
+      lucide.createIcons();
+    }
+
+    function updateModalTripSubtotal() {
+      let sum = 0;
+      document.querySelectorAll(".item-price-input").forEach(inp => {
+        sum += Number(inp.value || 0);
+      });
+      document.getElementById("modal-trip-subtotal").textContent = formatBDT(sum);
+    }
+
+    document.getElementById("bazar-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (isViewingArchive()) return;
+      const date = document.getElementById("bazar-date").value;
+      const shopper = document.getElementById("bazar-shopper").value;
+      const status = document.getElementById("bazar-status").value;
+      const memo = document.getElementById("bazar-memo").value.trim();
+
+      const items = [];
+      document.querySelectorAll(".bazar-item-input-row").forEach(row => {
+        const desc = row.querySelector(".item-desc-input").value.trim();
+        const price = Number(row.querySelector(".item-price-input").value || 0);
+        if (desc && price > 0) {
+          items.push({ name: desc, price });
+        }
+      });
+
+      if (items.length === 0) {
+        showToast("Please enter at least one item and a price greater than 0.", "error");
+        return;
+      }
+
+      const newTrip = {
+        id: "trip-" + Date.now(),
+        date,
+        shopper,
+        status,
+        memo,
+        items
+      };
+
+      messData.bazarTrips.unshift(newTrip);
+      expandedTrips.add(newTrip.id);
+      saveLocalData();
+      closeBazarModal();
+      renderAll();
+
+      const tripTotal = items.reduce((s, i) => s + i.price, 0);
+      pushChangeToSheet({ action: "addBazar", month: messData.activeMonth, trip: newTrip });
+      showToast(`Saved ${items.length} bazar item(s) totaling ৳${tripTotal.toFixed(0)}!`, "success");
+    });
+
+    /**
+     * =========================================================================
+     * 7. DAILY MEALS MATRIX (MANAGER EDITABLE / MEMBER READ-ONLY)
+     * =========================================================================
+     */
+    function renderMealsTable() {
+      const viewState = getActiveMonthRecords();
+      const members = viewState.members && viewState.members.length ? viewState.members : getMembers();
+      const showActiveOnly = document.getElementById("show-active-days-only").checked;
+      const canEdit = isManager() && !isViewingArchive();
+
+      // Dynamic Table Header
+      const headRow = document.getElementById("meals-table-head-row");
+      if (headRow) {
+        headRow.innerHTML = `
+          <th class="py-3.5 px-4 font-bold">Date</th>
+          ${members.map(m => `<th class="py-3.5 px-3 font-bold text-center whitespace-nowrap">${m}</th>`).join("")}
+          <th class="py-3.5 px-4 font-bold text-right">Daily Total</th>
+          <th class="py-3.5 px-3 font-bold text-right">Action</th>
+        `;
+      }
+
+      // Member Monthly Totals Cards
+      const totals = {};
+      members.forEach(m => { totals[m] = 0; });
+      viewState.dailyMeals.forEach(r => {
+        members.forEach(m => { totals[m] += Number((r.meals && r.meals[m]) || 0); });
+      });
+
+      document.getElementById("meals-member-totals").innerHTML = members.map(m => `
+        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-600">${m}</div>
+            <div class="text-[11px] text-slate-400">Monthly Meals</div>
+          </div>
+          <div class="text-xl font-extrabold text-brand-700">${totals[m].toFixed(1)}</div>
+        </div>
+      `).join("");
+
+      const rowsToDisplay = viewState.dailyMeals.filter(row => {
+        if (!showActiveOnly) return true;
+        const sum = members.reduce((s, m) => s + Number((row.meals && row.meals[m]) || 0), 0);
+        return sum > 0 || row.date <= "2026-12-12" || isViewingArchive();
+      });
+
+      const tbody = document.getElementById("meals-table-body");
+      tbody.innerHTML = rowsToDisplay.map(row => {
+        const dInfo = formatDateNice(row.date);
+        const dailySum = members.reduce((s, m) => s + Number((row.meals && row.meals[m]) || 0), 0);
+        const hasMealRecorded = dailySum > 0;
+        const btnLabel = hasMealRecorded ? "Update" : "Add";
+        const btnStyle = hasMealRecorded
+          ? "bg-emerald-50 hover:bg-emerald-100 text-brand-700 border border-emerald-200"
+          : "bg-brand-600 hover:bg-brand-700 text-white shadow-2xs";
+
+        return `
+          <tr class="hover:bg-emerald-50/40 transition">
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="font-bold text-slate-900 text-xs sm:text-sm">${dInfo.short}</div>
+              <div class="text-[11px] text-slate-400">${dInfo.day}</div>
+            </td>
+            ${members.map(m => {
+              const val = Number((row.meals && row.meals[m]) || 0);
+              if (canEdit) {
+                const escapedMember = m.replace(/'/g, "\\'");
+                return `
+                  <td class="py-2.5 px-2 text-center">
+                    <div class="inline-flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">
+                      <button
+                        type="button"
+                        onclick="adjustMeal('${row.date}', '${escapedMember}', -0.5)"
+                        class="w-6 h-6 rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-600 font-bold text-xs shadow-2xs"
+                      >-</button>
+                      <span class="w-9 text-center font-extrabold text-xs text-slate-900">${val.toFixed(1)}</span>
+                      <button
+                        type="button"
+                        onclick="adjustMeal('${row.date}', '${escapedMember}', 0.5)"
+                        class="w-6 h-6 rounded-lg bg-white hover:bg-emerald-50 text-slate-700 hover:text-brand-600 font-bold text-xs shadow-2xs"
+                      >+</button>
+                    </div>
+                  </td>
+                `;
+              }
+              return `
+                <td class="py-3 px-3 text-center">
+                  <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold ${val > 0 ? "bg-emerald-50 text-brand-700" : "text-slate-400"}">
+                    ${val.toFixed(1)}
+                  </span>
+                </td>
+              `;
+            }).join("")}
+            <td class="py-3 px-4 text-right font-extrabold text-slate-900 text-xs sm:text-sm whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-2">
+                <span>${dailySum.toFixed(1)}</span>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              ${canEdit ? `
+                <button
+                  type="button"
+                  onclick="submitDayMeals('${row.date}', '${hasMealRecorded ? "update" : "add"}')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${btnStyle}"
+                >
+                  ${btnLabel}
+                </button>
+              ` : `
+                <span class="text-[11px] font-semibold ${hasMealRecorded ? "text-brand-700" : "text-slate-400"}">
+                  ${hasMealRecorded ? "Saved" : "Pending"}
+                </span>
+              `}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function submitDayMeals(dateStr, mode = "update") {
+      if (!isManager() || isViewingArchive()) {
+        showToast("Only the Mess Manager can add or update daily meals in the active month.", "error");
+        return;
+      }
+      const row = messData.dailyMeals.find(r => r.date === dateStr);
+      if (!row) return;
+
+      const members = getMembers();
+      const dayMeals = {};
+      let dailySum = 0;
+      members.forEach(m => {
+        const val = Number((row.meals && row.meals[m]) || 0);
+        dayMeals[m] = val;
+        dailySum += val;
+      });
+
+      row.saved = true;
+      saveLocalData();
+      renderAll();
+
+      members.forEach(m => {
+        pushChangeToSheet({ action: "updateMeal", month: messData.activeMonth, date: dateStr, member: m, meals: dayMeals[m] });
+      });
+
+      const dInfo = formatDateNice(dateStr);
+      const verb = mode === "add" ? "Added" : "Updated";
+      showToast(`${verb} ${dInfo.short} meals (${dailySum.toFixed(1)} total).`, "success");
+    }
+
+    function adjustMeal(dateStr, member, delta) {
+      if (!isManager() || isViewingArchive()) return;
+      const row = messData.dailyMeals.find(r => r.date === dateStr);
+      if (!row) return;
+      const nextVal = Math.max(0, Math.min(10, Number(row.meals[member] || 0) + delta));
+      row.meals[member] = nextVal;
+      row.saved = true;
+      saveLocalData();
+      renderAll();
+      pushChangeToSheet({ action: "updateMeal", month: messData.activeMonth, date: dateStr, member, meals: nextVal });
+    }
+
+    /**
+     * =========================================================================
+     * 8. DEPOSITS LEDGER (MANAGER ADD / MEMBER READ-ONLY)
+     * =========================================================================
+     */
+    function renderDeposits(metrics = computeMessMetrics()) {
+      document.getElementById("deposits-total-badge").textContent = `Total: ${formatBDT(metrics.totalDeposit)}`;
+
+      document.getElementById("deposit-member-cards").innerHTML = metrics.breakdown.map(b => `
+        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+          <div class="text-xs font-bold text-slate-600">${b.member}</div>
+          <div class="text-lg font-extrabold text-indigo-700 mt-1">${formatBDT(b.deposit)}</div>
+        </div>
+      `).join("");
+
+      const viewState = getActiveMonthRecords();
+      const filterMember = document.getElementById("deposit-member-filter").value;
+      const list = viewState.deposits
+        .filter(d => filterMember === "ALL" || d.member === filterMember)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      document.getElementById("deposit-list-body").innerHTML = list.length === 0
+        ? `<div class="p-6 text-center text-xs text-slate-500">No deposit transactions recorded for ${formatMonthLabel(viewingMonth)}.</div>`
+        : list.map(dep => {
+          const dInfo = formatDateNice(dep.date);
+          const depRoleLabel = getMemberRoleLabel(dep.member);
+          return `
+            <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold text-sm flex items-center justify-center">
+                  ${dep.member.charAt(0)}
+                </div>
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm text-slate-900">${dep.member}</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${depRoleLabel}</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${dep.method}</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">${dInfo.short}${dep.notes ? " • " + dep.notes : ""}</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="font-extrabold text-brand-700 text-sm">+৳${Number(dep.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+    }
+
+    function openDepositModal() {
+      if (!isManager() || isViewingArchive()) {
+        showToast("Only the Mess Manager can record deposits in the active month.", "error");
+        return;
+      }
+      const activeYM = messData.activeMonth || "2026-12";
+      const todayIso = new Date().toISOString().split("T")[0];
+      document.getElementById("dep-date").value = todayIso.startsWith(activeYM) ? todayIso : `${activeYM}-01`;
+      document.getElementById("dep-amount").value = "";
+      document.getElementById("dep-notes").value = "";
+      document.getElementById("deposit-modal").classList.remove("hidden");
+    }
+
+    function closeDepositModal() {
+      document.getElementById("deposit-modal").classList.add("hidden");
+    }
+
+    document.getElementById("deposit-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!isManager() || isViewingArchive()) return;
+
+      const newDep = {
+        id: "dep-" + Date.now(),
+        date: document.getElementById("dep-date").value,
+        member: document.getElementById("dep-member").value,
+        amount: Number(document.getElementById("dep-amount").value),
+        method: document.getElementById("dep-method").value,
+        notes: document.getElementById("dep-notes").value.trim()
+      };
+
+      messData.deposits.unshift(newDep);
+      saveLocalData();
+      closeDepositModal();
+      renderAll();
+      pushChangeToSheet({ action: "addDeposit", month: messData.activeMonth, deposit: newDep });
+      showToast(`Recorded ৳${newDep.amount} deposit for ${newDep.member}!`, "success");
+    });
+
+    /**
+     * =========================================================================
+     * 8B. ADD & DELETE MEMBER MANAGEMENT (MANAGER ONLY)
+     * =========================================================================
+     */
+    function openAddMemberModal() {
+      if (!isManager() || isViewingArchive()) {
+        showToast("Only the Mess Manager can add new members in the active month.", "error");
+        return;
+      }
+      document.getElementById("new-member-name").value = "";
+      document.getElementById("new-member-email").value = "";
+      document.getElementById("new-member-role").value = "member";
+      document.getElementById("new-member-deposit").value = "0";
+      document.getElementById("new-member-fixed").value = "0";
+      document.getElementById("add-member-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeAddMemberModal() {
+      document.getElementById("add-member-modal").classList.add("hidden");
+    }
+
+    document.getElementById("add-member-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!isManager() || isViewingArchive()) return;
+
+      const name = document.getElementById("new-member-name").value.trim();
+      const email = document.getElementById("new-member-email").value.trim().toLowerCase();
+      const role = document.getElementById("new-member-role").value;
+      const initialDeposit = Math.max(0, Number(document.getElementById("new-member-deposit").value) || 0);
+      const fixedCost = Math.max(0, Number(document.getElementById("new-member-fixed").value) || 0);
+
+      if (!name) {
+        showToast("Please enter the new member's full name.", "error");
+        return;
+      }
+
+      const members = getMembers();
+      if (members.some(m => m.toLowerCase() === name.toLowerCase())) {
+        showToast(`"${name}" is already in the Flat 6B member list.`, "error");
+        return;
+      }
+
+      // 1. Add to active members roster & fixed costs
+      messData.members = [...members, name];
+      messData.fixedCosts[name] = fixedCost;
+
+      // 2. Initialize 0 meals across all existing days
+      messData.dailyMeals.forEach(row => {
+        if (!row.meals) row.meals = {};
+        row.meals[name] = 0;
+      });
+
+      // 3. Save optional login credentials
+      if (email) {
+        let custom = {};
+        try {
+          custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_USERS) || "{}");
+        } catch (err) {
+          custom = {};
+        }
+        custom[email] = { name, role, avatar: name.charAt(0).toUpperCase() };
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_USERS, JSON.stringify(custom));
+      }
+
+      // 4. Record initial deposit if > 0
+      let initialDepObj = null;
+      if (initialDeposit > 0) {
+        const activeYM = messData.activeMonth || "2026-12";
+        const todayIso = new Date().toISOString().split("T")[0];
+        initialDepObj = {
+          id: "dep-" + Date.now(),
+          date: todayIso.startsWith(activeYM) ? todayIso : `${activeYM}-01`,
+          member: name,
+          amount: initialDeposit,
+          method: "Cash",
+          notes: "Initial Member Deposit"
+        };
+        messData.deposits.unshift(initialDepObj);
+      }
+
+      saveLocalData();
+      closeAddMemberModal();
+      renderAll();
+
+      pushChangeToSheet({
+        action: "addMember",
+        month: messData.activeMonth,
+        member: name,
+        email,
+        role,
+        fixedCost,
+        initialDeposit: initialDepObj
+      });
+
+      showToast(`Added ${name} to Flat 6B!`, "success");
+    });
+
+    function openDeleteMemberModal(memberName) {
+      if (!isManager() || isViewingArchive()) {
+        showToast("Only the Mess Manager can remove members in the active month.", "error");
+        return;
+      }
+      const members = getMembers();
+      if (members.length <= 1) {
+        showToast("At least one active member must remain in the mess.", "error");
+        return;
+      }
+      if (currentUser && currentUser.name === memberName) {
+        showToast("You cannot delete your own active Manager profile.", "error");
+        return;
+      }
+
+      const metrics = computeMessMetrics();
+      const rec = metrics.breakdown.find(b => b.member === memberName);
+      if (!rec) return;
+
+      pendingDeleteMember = memberName;
+      document.getElementById("del-member-name").textContent = rec.member;
+      document.getElementById("del-member-meals").textContent = rec.meals.toFixed(1);
+      document.getElementById("del-member-deposit").textContent = formatBDT(rec.deposit);
+      document.getElementById("del-member-balance").textContent = formatBDT(rec.finalBalance);
+      document.getElementById("del-remove-deposits").checked = false;
+
+      document.getElementById("delete-member-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeDeleteMemberModal() {
+      pendingDeleteMember = null;
+      document.getElementById("delete-member-modal").classList.add("hidden");
+    }
+
+    function confirmDeleteMember() {
+      if (!isManager() || isViewingArchive() || !pendingDeleteMember) return;
+
+      const target = pendingDeleteMember;
+      const removeDeposits = document.getElementById("del-remove-deposits").checked;
+
+      // 1. Remove from active members & fixedCosts
+      messData.members = getMembers().filter(m => m !== target);
+      if (messData.fixedCosts) {
+        delete messData.fixedCosts[target];
+      }
+
+      // 2. Remove member key from dailyMeals rows
+      messData.dailyMeals.forEach(row => {
+        if (row.meals && row.meals[target] !== undefined) {
+          delete row.meals[target];
+        }
+      });
+
+      // 3. Optionally remove deposit history for this member
+      if (removeDeposits) {
+        messData.deposits = messData.deposits.filter(d => d.member !== target);
+      }
+
+      // 4. Remove from custom login list if present
+      try {
+        const custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_USERS) || "{}");
+        Object.keys(custom).forEach(em => {
+          if (custom[em].name === target) delete custom[em];
+        });
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_USERS, JSON.stringify(custom));
+      } catch (err) {
+        console.error(err);
+      }
+
+      saveLocalData();
+      closeDeleteMemberModal();
+      renderAll();
+
+      pushChangeToSheet({
+        action: "deleteMember",
+        month: messData.activeMonth,
+        member: target,
+        removeDeposits
+      });
+
+      showToast(`Removed ${target} and recalculated mess balances.`, "info");
+    }
+
+    /**
+     * =========================================================================
+     * 9. NAVIGATION & GOOGLE APPS SCRIPT LIVE SYNC BRIDGE
+     * =========================================================================
+     */
+    function renderSheetApi() {
+      const setupSection = document.getElementById("tab-setup");
+      if (!isManager()) {
+        if (setupSection) setupSection.classList.add("hidden");
+        return;
+      }
+      const codeEl = document.getElementById("backend-script-code");
+      if (codeEl) {
+        codeEl.textContent = getAppsScriptTemplate();
+      }
+      const savedUrl = localStorage.getItem(STORAGE_KEYS.API_URL) || "";
+      const urlInput = document.getElementById("apps-script-url");
+      if (urlInput && !urlInput.value) {
+        urlInput.value = savedUrl;
+      }
+    }
+
+    function switchTab(tabName) {
+      const normalizedTab = (tabName === "api") ? "setup" : tabName;
+      if ((normalizedTab === "setup" || tabName === "api") && !isManager()) {
+        if (normalizedTab === "setup") {
+          showToast("Sheet API settings are restricted to the Mess Manager.", "error");
+        }
+        return switchTab("summary");
+      }
+
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      const targetPanel = document.getElementById(`tab-${normalizedTab}`);
+      if (targetPanel) {
+        targetPanel.classList.remove("hidden");
+      }
+      if (normalizedTab === "setup") {
+        renderSheetApi();
+      }
+
+      // Desktop nav styling
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        if (btn.dataset.nav === normalizedTab) {
+          btn.className = "nav-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-brand-700 shadow-xs transition flex items-center gap-1";
+        } else {
+          btn.className = "nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-100 hover:text-white transition flex items-center gap-1";
+        }
+      });
+
+      // Mobile nav styling
+      document.querySelectorAll(".nav-btn-mobile").forEach(btn => {
+        if (btn.dataset.nav === normalizedTab) {
+          btn.className = "nav-btn-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-extrabold text-brand-600 bg-emerald-50";
+        } else {
+          btn.className = "nav-btn-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-semibold text-slate-400";
+        }
+      });
+
+      lucide.createIcons();
+    }
+
+    function saveApiUrl() {
+      const url = document.getElementById("apps-script-url").value.trim();
+      if (!url) {
+        localStorage.removeItem(STORAGE_KEYS.API_URL);
+        updateSyncBadge();
+        showToast("Cleared Web App URL. Running in Local Sync Mode.", "info");
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.API_URL, url);
+      updateSyncBadge();
+      syncWithGoogleSheet(true);
+    }
+
+    function updateSyncBadge() {
+      const url = localStorage.getItem(STORAGE_KEYS.API_URL);
+      const badge = document.getElementById("sync-badge");
+      if (url) {
+        badge.textContent = "Live Google Sheet";
+        badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/25 text-emerald-100 border border-emerald-300/40";
+      } else {
+        badge.textContent = "Local Sync Mode";
+        badge.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30";
+      }
+    }
+
+    async function syncWithGoogleSheet(notifyUser = false) {
+      const url = localStorage.getItem(STORAGE_KEYS.API_URL);
+      if (!url) {
+        if (notifyUser) showToast("Refreshed local ledger. Connect your Apps Script URL in 'Sheet API' for cloud sync.", "info");
+        renderAll();
+        return;
+      }
+
+      const icon = document.getElementById("refresh-icon");
+      icon.classList.add("animate-spin");
+
+      try {
+        const res = await fetch(`${url}?action=getState`);
+        const json = await res.json();
+        if (json && json.status === "ok" && json.data) {
+          if (!Array.isArray(json.data.members) || json.data.members.length === 0) {
+            json.data.members = Object.keys(json.data.fixedCosts || {});
+          }
+          messData = {
+            ...messData,
+            ...json.data,
+            activeMonth: json.data.activeMonth || messData.activeMonth || "2026-12",
+            monthlyArchives: {
+              ...(messData.monthlyArchives || {}),
+              ...(json.data.monthlyArchives || {})
+            }
+          };
+          viewingMonth = messData.activeMonth;
+          saveLocalData();
+          renderAll();
+          if (notifyUser) showToast("Synced live data from Google Sheet!", "success");
+        }
+      } catch (err) {
+        console.error(err);
+        if (notifyUser) showToast("Could not reach Apps Script URL. Check deployment permissions ('Anyone').", "error");
+      } finally {
+        icon.classList.remove("animate-spin");
+      }
+    }
+
+    async function pushChangeToSheet(payload) {
+      const url = localStorage.getItem(STORAGE_KEYS.API_URL);
+      if (!url) return;
+
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...payload,
+            userEmail: currentUser ? currentUser.email : "",
+            userName: currentUser ? currentUser.name : ""
+          })
+        });
+      } catch (err) {
+        console.error("Failed to sync change to Google Sheet:", err);
+      }
+    }
+
+    function copyBackendScript() {
+      const text = document.getElementById("backend-script-code").textContent;
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      showToast("Copied complete Apps Script (Code.gs) to clipboard!", "success");
+    }
+
+    function getAppsScriptTemplate() {
+      return `// =========================================================================
+// FLAT 6B — GOOGLE APPS SCRIPT WEB APP API (Code.gs)
+// Connects your GitHub Web App directly to Spreadsheet:
+// 16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4
+// =========================================================================
+
+const SHEET_ID = "16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4";
+
+// Predefined Access Control List (Keep in sync with index.html)
+const ROLES = {
+  "rajib.das4445@gmail.com":   "manager",
+  "banikapon7@gmail.com":    "member",
+  "bishal.paul2016@gmail.com":  "member",
+  "swapnoswpn@gmail.com": "member"
+};
+
+function doGet(e) {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const bazarSheet = ss.getSheetByName("Bazar List");
+  const mealSheet = ss.getSheetByName("Daily Meals");
+  const depSheet = ss.getSheetByName("Deposits");
+  const sumSheet = ss.getSheetByName("Summary");
+  const props = PropertiesService.getScriptProperties();
+
+  const activeMonth = props.getProperty("FLAT6B_ACTIVE_MONTH") || "2026-12";
+  let monthlyArchives = {};
+  try {
+    monthlyArchives = JSON.parse(props.getProperty("FLAT6B_ARCHIVES") || "{}");
+  } catch (err) {
+    monthlyArchives = {};
+  }
+
+  // Read Dynamic Members & Fixed Costs from Summary (Row 14 down to row before TOTAL)
+  const members = [];
+  const fixedCosts = {};
+  const sumLast = sumSheet.getLastRow();
+  const sumVals = sumSheet.getRange(14, 1, Math.max(1, sumLast - 13), 4).getValues();
+  for (let i = 0; i < sumVals.length; i++) {
+    const label = String(sumVals[i][0] || "").trim();
+    if (!label || label.toUpperCase().indexOf("TOTAL") !== -1) break;
+    members.push(label);
+    fixedCosts[label] = Number(sumVals[i][3] || 0);
+  }
+
+  // Read Daily Meals Header Row 7 to map member names to columns dynamically
+  const mealLastCol = mealSheet.getLastColumn();
+  const mealHeaders = mealSheet.getRange(7, 1, 1, Math.max(3, mealLastCol)).getValues()[0];
+  const memberColIndex = {};
+  members.forEach(m => {
+    const idx = mealHeaders.indexOf(m);
+    if (idx !== -1) memberColIndex[m] = idx;
+  });
+
+  const dailyMeals = [];
+  const mealRows = mealSheet.getRange(8, 1, 31, Math.max(3, mealLastCol)).getValues();
+  mealRows.forEach(r => {
+    if (r[0] && String(r[0]).toUpperCase().indexOf("TOTAL") === -1) {
+      const iso = Utilities.formatDate(new Date(r[0]), ss.getSpreadsheetTimeZone(), "yyyy-MM-dd");
+      const mObj = {};
+      members.forEach(m => {
+        const cIdx = memberColIndex[m];
+        mObj[m] = cIdx !== undefined ? Number(r[cIdx] || 0) : 0;
+      });
+      dailyMeals.push({ date: iso, meals: mObj });
+    }
+  });
+
+  // Read Deposits (Rows 12 up to row before Total)
+  const deposits = [];
+  const depLast = depSheet.getLastRow();
+  const depRows = depSheet.getRange(12, 1, Math.max(1, depLast - 12), 5).getValues();
+  depRows.forEach((r, idx) => {
+    if (r[0] && String(r[0]).toUpperCase().indexOf("TOTAL") === -1 && Number(r[2]) > 0) {
+      deposits.push({
+        id: "dep-" + idx,
+        date: Utilities.formatDate(new Date(r[0]), ss.getSpreadsheetTimeZone(), "yyyy-MM-dd"),
+        member: r[1],
+        amount: Number(r[2]),
+        method: r[3] || "Cash",
+        notes: r[4] || ""
+      });
+    }
+  });
+
+  // Read Grouped Bazar Trips (Rows 18 up to row before Total)
+  const bazarTrips = [];
+  const bazLast = bazarSheet.getLastRow();
+  const bazRows = bazarSheet.getRange(18, 1, Math.max(1, bazLast - 18), 8).getValues();
+  let currentTrip = null;
+  bazRows.forEach((r, idx) => {
+    if (String(r[0]).toUpperCase().indexOf("TOTAL") !== -1) return;
+    if (r[0]) {
+      if (currentTrip) bazarTrips.push(currentTrip);
+      currentTrip = {
+        id: "trip-" + idx,
+        date: Utilities.formatDate(new Date(r[0]), ss.getSpreadsheetTimeZone(), "yyyy-MM-dd"),
+        shopper: r[2],
+        status: r[6] || "Not Deposited",
+        memo: r[7] || "",
+        items: []
+      };
+    } else if (currentTrip && r[3] && Number(r[4]) > 0) {
+      currentTrip.items.push({
+        name: String(r[3]).replace(/^\\s*•\\s*/, ""),
+        price: Number(r[4])
+      });
+    }
+  });
+  if (currentTrip) bazarTrips.push(currentTrip);
+
+  return ContentService.createTextOutput(JSON.stringify({
+    status: "ok",
+    data: { activeMonth, monthlyArchives, members, fixedCosts, dailyMeals, deposits, bazarTrips }
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function columnToLetter(col) {
+  let temp, letter = "";
+  while (col > 0) {
+    temp = (col - 1) % 26;
+    letter = String.fromCharCode(temp + 65) + letter;
+    col = (col - temp - 1) / 26;
+  }
+  return letter;
+}
+
+function doPost(e) {
+  const payload = JSON.parse(e.postData.contents);
+  const role = ROLES[(payload.userEmail || "").toLowerCase()];
+  if (!role) return ContentService.createTextOutput(JSON.stringify({ status: "unauthorized" }));
+
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+
+  // Action 1: Add Daily Bazar (Allowed for BOTH Manager & Members)
+  if (payload.action === "addBazar") {
+    const sheet = ss.getSheetByName("Bazar List");
+    const trip = payload.trip;
+    const lastRow = sheet.getLastRow();
+    let totalRow = lastRow;
+    const colA = sheet.getRange(18, 1, lastRow - 17, 1).getValues();
+    for (let i = 0; i < colA.length; i++) {
+      if (String(colA[i][0]).toUpperCase().indexOf("TOTAL") !== -1) { totalRow = 18 + i; break; }
+    }
+    const n = trip.items.length;
+    sheet.insertRowsBefore(totalRow, n + 1);
+    const dt = new Date(trip.date);
+    const dayName = Utilities.formatDate(dt, ss.getSpreadsheetTimeZone(), "EEEE");
+    sheet.getRange(totalRow, 1, 1, 8).setValues([[
+      dt, dayName, trip.shopper, "▶ " + n + " item(s)", "", "=SUM(E" + (totalRow+1) + ":E" + (totalRow+n) + ")", trip.status, trip.memo
+    ]]).setFontWeight("bold").setBackground("#e8f4ec");
+
+    for (let i = 0; i < n; i++) {
+      sheet.getRange(totalRow + 1 + i, 1, 1, 8).setValues([[
+        "", "", "", "   • " + trip.items[i].name, trip.items[i].price, "", "", trip.memo
+      ]]).setFontWeight("normal").setBackground("#ffffff");
+    }
+    const grp = sheet.getRange(totalRow + 1, 1, n, 1);
+    grp.shiftRowGroupDepth(1);
+    sheet.getRowGroup(totalRow + 1, 1).collapse();
+  }
+
+  // Manager-Only Actions
+  if (role === "manager") {
+    if (payload.action === "startNewMonth") {
+      const props = PropertiesService.getScriptProperties();
+      let archives = {};
+      try {
+        archives = JSON.parse(props.getProperty("FLAT6B_ARCHIVES") || "{}");
+      } catch (err) {
+        archives = {};
+      }
+      if (payload.fromMonth && payload.archiveSnapshot) {
+        archives[payload.fromMonth] = payload.archiveSnapshot;
+      }
+      props.setProperty("FLAT6B_ARCHIVES", JSON.stringify(archives));
+      if (payload.toMonth) {
+        props.setProperty("FLAT6B_ACTIVE_MONTH", payload.toMonth);
+      }
+
+      // Reset meal counts in Daily Meals rows 8-38 to 0
+      const mealSheet = ss.getSheetByName("Daily Meals");
+      const mealLastCol = mealSheet.getLastColumn();
+      if (mealLastCol >= 3) {
+        mealSheet.getRange(8, 3, 31, mealLastCol - 2).setValue(0);
+      }
+    }
+    if (payload.action === "updateMeal") {
+      const sheet = ss.getSheetByName("Daily Meals");
+      const lastCol = sheet.getLastColumn();
+      const headers = sheet.getRange(7, 1, 1, lastCol).getValues()[0];
+      const targetCol = headers.indexOf(payload.member) + 1;
+      if (targetCol > 0) {
+        const dates = sheet.getRange("A8:A38").getValues();
+        for (let i = 0; i < dates.length; i++) {
+          const iso = Utilities.formatDate(new Date(dates[i][0]), ss.getSpreadsheetTimeZone(), "yyyy-MM-dd");
+          if (iso === payload.date) {
+            sheet.getRange(8 + i, targetCol).setValue(payload.meals);
+            break;
+          }
+        }
+      }
+    }
+    if (payload.action === "addDeposit") {
+      const sheet = ss.getSheetByName("Deposits");
+      const dep = payload.deposit;
+      const lastRow = sheet.getLastRow();
+      let totalRow = lastRow;
+      const colA = sheet.getRange(12, 1, lastRow - 11, 1).getValues();
+      for (let i = 0; i < colA.length; i++) {
+        if (String(colA[i][0]).toUpperCase().indexOf("TOTAL") !== -1) { totalRow = 12 + i; break; }
+      }
+      sheet.insertRowsBefore(totalRow, 1);
+      sheet.getRange(totalRow, 1, 1, 5).setValues([[new Date(dep.date), dep.member, dep.amount, dep.method, dep.notes]]);
+    }
+    if (payload.action === "updateFixedCost") {
+      const sheet = ss.getSheetByName("Summary");
+      const lastRow = sheet.getLastRow();
+      const names = sheet.getRange(14, 1, Math.max(1, lastRow - 13), 1).getValues();
+      for (let i = 0; i < names.length; i++) {
+        if (String(names[i][0]).trim() === payload.member) {
+          sheet.getRange(14 + i, 4).setValue(payload.amount);
+          break;
+        }
+      }
+    }
+    if (payload.action === "addMember") {
+      const sumSheet = ss.getSheetByName("Summary");
+      const mealSheet = ss.getSheetByName("Daily Meals");
+      const depSheet = ss.getSheetByName("Deposits");
+      const memberName = payload.member;
+
+      const mealLastCol = mealSheet.getLastColumn();
+      const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0];
+      const totalColIdx = mealHeaders.findIndex(h => String(h).toUpperCase().indexOf("TOTAL") !== -1);
+      const insertCol = totalColIdx !== -1 ? totalColIdx + 1 : mealLastCol;
+      mealSheet.insertColumnBefore(insertCol);
+      mealSheet.getRange(7, insertCol).setValue(memberName);
+      mealSheet.getRange(8, insertCol, 31, 1).setValue(0);
+      const newMemberLetter = columnToLetter(insertCol);
+      mealSheet.getRange(39, insertCol).setFormula("=SUM(" + newMemberLetter + "8:" + newMemberLetter + "38)");
+
+      const newTotalCol = insertCol + 1;
+      for (let r = 8; r <= 39; r++) {
+        mealSheet.getRange(r, newTotalCol).setFormula("=SUM(C" + r + ":" + newMemberLetter + r + ")");
+      }
+
+      const sumLast = sumSheet.getLastRow();
+      let sumTotalRow = sumLast;
+      const sumColA = sumSheet.getRange(14, 1, Math.max(1, sumLast - 13), 1).getValues();
+      for (let i = 0; i < sumColA.length; i++) {
+        if (String(sumColA[i][0]).toUpperCase().indexOf("TOTAL") !== -1) { sumTotalRow = 14 + i; break; }
+      }
+      sumSheet.insertRowsBefore(sumTotalRow, 1);
+      sumSheet.getRange(sumTotalRow, 1).setValue(memberName);
+      sumSheet.getRange(sumTotalRow, 2).setFormula("='Daily Meals'!" + newMemberLetter + "39");
+      sumSheet.getRange(sumTotalRow, 3).setFormula("=B" + sumTotalRow + "*$B$7");
+      sumSheet.getRange(sumTotalRow, 4).setValue(Number(payload.fixedCost || 0));
+      sumSheet.getRange(sumTotalRow, 5).setFormula("=C" + sumTotalRow + "+D" + sumTotalRow);
+      sumSheet.getRange(sumTotalRow, 6).setFormula("=SUMIF(Deposits!$B$12:$B$100, A" + sumTotalRow + ", Deposits!$C$12:$C$100)");
+      sumSheet.getRange(sumTotalRow, 7).setFormula("=F" + sumTotalRow + "-E" + sumTotalRow);
+
+      if (payload.initialDeposit && Number(payload.initialDeposit.amount) > 0) {
+        const dep = payload.initialDeposit;
+        const depLast = depSheet.getLastRow();
+        let depTotalRow = depLast;
+        const depColA = depSheet.getRange(12, 1, Math.max(1, depLast - 11), 1).getValues();
+        for (let i = 0; i < depColA.length; i++) {
+          if (String(depColA[i][0]).toUpperCase().indexOf("TOTAL") !== -1) { depTotalRow = 12 + i; break; }
+        }
+        depSheet.insertRowsBefore(depTotalRow, 1);
+        depSheet.getRange(depTotalRow, 1, 1, 5).setValues([[new Date(dep.date), dep.member, dep.amount, dep.method, dep.notes]]);
+      }
+    }
+    if (payload.action === "deleteMember") {
+      const sumSheet = ss.getSheetByName("Summary");
+      const mealSheet = ss.getSheetByName("Daily Meals");
+      const depSheet = ss.getSheetByName("Deposits");
+      const target = payload.member;
+
+      const sumLast = sumSheet.getLastRow();
+      const sumColA = sumSheet.getRange(14, 1, Math.max(1, sumLast - 13), 1).getValues();
+      for (let i = 0; i < sumColA.length; i++) {
+        if (String(sumColA[i][0]).trim() === target) {
+          sumSheet.deleteRow(14 + i);
+          break;
+        }
+      }
+
+      const mealLastCol = mealSheet.getLastColumn();
+      const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0];
+      const delColIdx = mealHeaders.indexOf(target);
+      if (delColIdx !== -1) {
+        mealSheet.deleteColumn(delColIdx + 1);
+        const updatedLastCol = mealSheet.getLastColumn();
+        const lastMemberLetter = columnToLetter(updatedLastCol - 1);
+        for (let r = 8; r <= 39; r++) {
+          mealSheet.getRange(r, updatedLastCol).setFormula("=SUM(C" + r + ":" + lastMemberLetter + r + ")");
+        }
+      }
+
+      if (payload.removeDeposits) {
+        const depLast = depSheet.getLastRow();
+        for (let r = depLast; r >= 12; r--) {
+          const val = String(depSheet.getRange(r, 2).getValue() || "").trim();
+          if (val === target) {
+            depSheet.deleteRow(r);
+          }
+        }
+      }
+    }
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
+}`;
+    }
+
+    /**
+     * =========================================================================
+     * 10. TOAST HELPER
+     * =========================================================================
+     */
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const styles = {
+        success: "bg-brand-800 text-white border-emerald-500",
+        error: "bg-rose-700 text-white border-rose-400",
+        info: "bg-slate-800 text-white border-slate-600"
+      };
+      toast.className = `${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold flex items-center justify-between gap-2 pointer-events-auto transition-all`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    // Boot Application
+    window.addEventListener("DOMContentLoaded", initAuth);
+  </script>
+</body>
+</html>
