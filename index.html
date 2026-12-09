@@ -979,6 +979,56 @@
       });
     }
 
+    function normalizeMonthMeals(yearMonth, rawMeals, membersList) {
+      const ym = yearMonth || "2026-12";
+      const days = getDaysInMonth(ym);
+      const list = membersList && membersList.length ? membersList : getMembers();
+      const byDate = {};
+
+      if (Array.isArray(rawMeals)) {
+        rawMeals.forEach(row => {
+          if (!row || !row.date) return;
+          const dateStr = String(row.date).trim();
+          let dayNum = null;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+            const parts = dateStr.split("-");
+            if (`${parts[0]}-${parts[1]}` === ym) {
+              dayNum = Number(parts[2]);
+            } else {
+              dayNum = Number(parts[2]);
+            }
+          }
+          if (dayNum && dayNum >= 1 && dayNum <= days) {
+            const key = `${ym}-${String(dayNum).padStart(2, "0")}`;
+            const cleanedMeals = {};
+            list.forEach(m => {
+              cleanedMeals[m] = Number((row.meals && row.meals[m]) || 0);
+            });
+            byDate[key] = {
+              date: key,
+              meals: cleanedMeals,
+              saved: Boolean(row.saved)
+            };
+          }
+        });
+      }
+
+      return Array.from({ length: days }, (_, idx) => {
+        const day = String(idx + 1).padStart(2, "0");
+        const isoDate = `${ym}-${day}`;
+        if (byDate[isoDate]) {
+          return byDate[isoDate];
+        }
+        const mealsObj = {};
+        list.forEach(m => { mealsObj[m] = 0; });
+        return {
+          date: isoDate,
+          meals: mealsObj,
+          saved: false
+        };
+      });
+    }
+
     function getNextYearMonth(yearMonth) {
       const [yStr, mStr] = (yearMonth || "2026-12").split("-");
       let y = Number(yStr) || 2026;
@@ -1127,19 +1177,22 @@
     function getActiveMonthRecords() {
       if (isViewingArchive() && messData.monthlyArchives && messData.monthlyArchives[viewingMonth]) {
         const arch = messData.monthlyArchives[viewingMonth];
+        const archMembers = arch.members || getMembers();
         return {
-          members: arch.members || getMembers(),
+          members: archMembers,
           fixedCosts: arch.fixedCosts || {},
           bazarTrips: arch.bazarTrips || [],
-          dailyMeals: arch.dailyMeals || [],
+          dailyMeals: normalizeMonthMeals(viewingMonth, arch.dailyMeals || [], archMembers),
           deposits: arch.deposits || []
         };
       }
+      const activeYM = messData.activeMonth || "2026-12";
+      const activeMembers = getMembers();
       return {
-        members: getMembers(),
+        members: activeMembers,
         fixedCosts: messData.fixedCosts || {},
         bazarTrips: messData.bazarTrips || [],
-        dailyMeals: messData.dailyMeals || [],
+        dailyMeals: normalizeMonthMeals(activeYM, messData.dailyMeals || [], activeMembers),
         deposits: messData.deposits || []
       };
     }
@@ -1439,7 +1492,7 @@
       messData.activeMonth = nextYM;
       messData.fixedCosts = resetFixed;
       messData.bazarTrips = [];
-      messData.dailyMeals = buildEmptyMonthMeals(nextYM, members);
+      messData.dailyMeals = normalizeMonthMeals(nextYM, [], members);
       messData.deposits = [];
 
       viewingMonth = nextYM;
@@ -1989,6 +2042,9 @@
       const members = viewState.members && viewState.members.length ? viewState.members : getMembers();
       const showActiveOnly = document.getElementById("show-active-days-only").checked;
       const canEdit = isManager() && !isViewingArchive();
+      const activeYM = messData.activeMonth || "2026-12";
+      const isCurrentActiveMonth = viewingMonth === activeYM;
+      const todayIso = new Date().toISOString().split("T")[0];
 
       const headRow = document.getElementById("meals-table-head-row");
       if (headRow) {
@@ -2019,7 +2075,11 @@
       const rowsToDisplay = viewState.dailyMeals.filter(row => {
         if (!showActiveOnly) return true;
         const sum = members.reduce((s, m) => s + Number((row.meals && row.meals[m]) || 0), 0);
-        return sum > 0 || row.date <= "2026-12-12" || isViewingArchive();
+        if (sum > 0 || isViewingArchive()) return true;
+        if (isCurrentActiveMonth && todayIso.startsWith(viewingMonth)) {
+          return row.date <= todayIso;
+        }
+        return true;
       });
 
       const tbody = document.getElementById("meals-table-body");
@@ -2096,10 +2156,12 @@
         showToast("Only the Mess Manager can add or update daily meals in the active month.", "error");
         return;
       }
+      const activeYM = messData.activeMonth || "2026-12";
+      const members = getMembers();
+      messData.dailyMeals = normalizeMonthMeals(activeYM, messData.dailyMeals, members);
       const row = messData.dailyMeals.find(r => r.date === dateStr);
       if (!row) return;
 
-      const members = getMembers();
       const dayMeals = {};
       let dailySum = 0;
       members.forEach(m => {
@@ -2113,7 +2175,7 @@
       renderAll();
 
       for (const m of members) {
-        await pushChangeToSheet({ action: "updateMeal", month: messData.activeMonth, date: dateStr, member: m, meals: dayMeals[m] });
+        await pushChangeToSheet({ action: "updateMeal", month: activeYM, date: dateStr, member: m, meals: dayMeals[m] });
       }
 
       const dInfo = formatDateNice(dateStr);
@@ -2123,6 +2185,9 @@
 
     function adjustMeal(dateStr, member, delta) {
       if (!isManager() || isViewingArchive()) return;
+      const activeYM = messData.activeMonth || "2026-12";
+      const members = getMembers();
+      messData.dailyMeals = normalizeMonthMeals(activeYM, messData.dailyMeals, members);
       const row = messData.dailyMeals.find(r => r.date === dateStr);
       if (!row) return;
       const nextVal = Math.max(0, Math.min(10, Number(row.meals[member] || 0) + delta));
@@ -2130,7 +2195,7 @@
       row.saved = true;
       saveLocalData();
       renderAll();
-      pushChangeToSheet({ action: "updateMeal", month: messData.activeMonth, date: dateStr, member, meals: nextVal });
+      pushChangeToSheet({ action: "updateMeal", month: activeYM, date: dateStr, member, meals: nextVal });
     }
 
     function renderDeposits(metrics = computeMessMetrics()) {
@@ -2534,18 +2599,19 @@
           if (!Array.isArray(incoming.members) || incoming.members.length === 0) {
             incoming.members = Object.keys(incoming.fixedCosts || messData.fixedCosts || DEFAULT_MESS_DATA.members);
           }
+          const syncedActiveMonth = incoming.activeMonth || messData.activeMonth || "2026-12";
 
           messData = {
             ...messData,
             ...incoming,
-            activeMonth: incoming.activeMonth || messData.activeMonth || "2026-12",
+            activeMonth: syncedActiveMonth,
             monthlyArchives: {
               ...(messData.monthlyArchives || {}),
               ...(incoming.monthlyArchives || {})
             },
             fixedCosts: incoming.fixedCosts || messData.fixedCosts || {},
             bazarTrips: Array.isArray(incoming.bazarTrips) ? incoming.bazarTrips : (messData.bazarTrips || []),
-            dailyMeals: Array.isArray(incoming.dailyMeals) && incoming.dailyMeals.length > 0 ? incoming.dailyMeals : (messData.dailyMeals || []),
+            dailyMeals: normalizeMonthMeals(syncedActiveMonth, incoming.dailyMeals || [], incoming.members),
             deposits: Array.isArray(incoming.deposits) ? incoming.deposits : (messData.deposits || [])
           };
           viewingMonth = messData.activeMonth;
@@ -2823,6 +2889,21 @@ function doPost(e) {
         if (mealLastCol >= 3) {
           mealSheet.getRange(8, 3, 31, mealLastCol - 2).setValue(0);
         }
+        if (payload.toMonth) {
+          const parts = String(payload.toMonth).split("-");
+          const yr = Number(parts[0]) || 2027;
+          const mo = Number(parts[1]) || 1;
+          const daysInNewMonth = new Date(yr, mo, 0).getDate();
+          for (let d = 1; d <= 31; d++) {
+            const cell = mealSheet.getRange(7 + d, 1);
+            if (d <= daysInNewMonth) {
+              cell.setValue(new Date(yr, mo - 1, d, 12, 0, 0));
+            } else {
+              cell.clearContent();
+              mealSheet.getRange(7 + d, 3, 1, Math.max(1, mealLastCol - 2)).clearContent();
+            }
+          }
+        }
       }
 
       const depSheet = getSheetFlex(ss, "Deposits");
@@ -2857,13 +2938,22 @@ function doPost(e) {
         const headers = sheet.getRange(7, 1, 1, lastCol).getValues()[0];
         const targetCol = headers.indexOf(payload.member) + 1;
         if (targetCol > 0) {
+          const targetDay = String(payload.date || "").split("-")[2];
           const dates = sheet.getRange("A8:A38").getValues();
+          let matchedRow = -1;
           for (let i = 0; i < dates.length; i++) {
             const iso = formatDateSafe(dates[i][0], tz);
             if (iso === payload.date) {
-              sheet.getRange(8 + i, targetCol).setValue(payload.meals);
+              matchedRow = 8 + i;
               break;
             }
+          }
+          if (matchedRow === -1 && targetDay) {
+            const dayNum = Number(targetDay);
+            if (dayNum >= 1 && dayNum <= 31) matchedRow = 7 + dayNum;
+          }
+          if (matchedRow > 0) {
+            sheet.getRange(matchedRow, targetCol).setValue(payload.meals);
           }
         }
       }
