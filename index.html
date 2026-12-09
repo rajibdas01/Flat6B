@@ -1077,7 +1077,8 @@
       USER: "flat6b_logged_in_user_v1",
       DATA: "flat6b_mess_data_v2",
       API_URL: "flat6b_apps_script_url_v1",
-      CUSTOM_USERS: "flat6b_custom_users_v1"
+      CUSTOM_USERS: "flat6b_custom_users_v1",
+      PENDING_QUEUE: "flat6b_pending_sheet_queue_v1"
     };
 
     function getAllowedUsers() {
@@ -2673,12 +2674,219 @@
     function updateSyncBadge() {
       const url = localStorage.getItem(STORAGE_KEYS.API_URL);
       const badge = document.getElementById("sync-badge");
+      const queue = getPendingQueue();
       if (url) {
-        badge.textContent = "Live Google Sheet";
-        badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/25 text-emerald-100 border border-emerald-300/40";
+        if (queue.length > 0) {
+          badge.textContent = `Live Sheet (${queue.length} queued)`;
+          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/25 text-amber-100 border border-amber-300/40";
+        } else {
+          badge.textContent = "Live Google Sheet";
+          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/25 text-emerald-100 border border-emerald-300/40";
+        }
       } else {
         badge.textContent = "Local Sync Mode";
         badge.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30";
+      }
+    }
+
+    function getPendingQueue() {
+      try {
+        const q = JSON.parse(localStorage.getItem(STORAGE_KEYS.PENDING_QUEUE) || "[]");
+        return Array.isArray(q) ? q : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setPendingQueue(queue) {
+      localStorage.setItem(STORAGE_KEYS.PENDING_QUEUE, JSON.stringify(queue));
+      updateSyncBadge();
+    }
+
+    function enqueueSheetAction(payload) {
+      const queue = getPendingQueue();
+      queue.push({
+        ...payload,
+        _queuedAt: Date.now(),
+        userEmail: currentUser ? currentUser.email : "",
+        userName: currentUser ? currentUser.name : ""
+      });
+      setPendingQueue(queue);
+    }
+
+    function mergeSheetStateWithLocal(sheetData) {
+      const safeData = sheetData || {};
+      const incomingMembers = Array.isArray(safeData.members) && safeData.members.length > 0
+        ? safeData.members
+        : (Object.keys(safeData.fixedCosts || {}).length > 0 ? Object.keys(safeData.fixedCosts) : getMembers());
+
+      const incomingFixed = { ...(safeData.fixedCosts || {}) };
+      incomingMembers.forEach(m => {
+        if (incomingFixed[m] === undefined) {
+          incomingFixed[m] = Number((messData.fixedCosts && messData.fixedCosts[m]) || 0);
+        }
+      });
+
+      // Merge Daily Meals: keep sheet values, preserve any local day that had explicit changes if sheet cell is 0
+      const sheetMeals = Array.isArray(safeData.dailyMeals) ? safeData.dailyMeals : [];
+      const localMealsByDate = {};
+      (messData.dailyMeals || []).forEach(r => {
+        if (r && r.date) localMealsByDate[r.date] = r;
+      });
+
+      const mergedMeals = sheetMeals.length > 0
+        ? sheetMeals.map(sRow => {
+            const lRow = localMealsByDate[sRow.date];
+            const mealsMap = {};
+            incomingMembers.forEach(m => {
+              const sVal = Number((sRow.meals && sRow.meals[m]) || 0);
+              const lVal = lRow && lRow.meals ? Number(lRow.meals[m] || 0) : 0;
+              mealsMap[m] = (lRow && lRow.saved && sVal === 0 && lVal > 0) ? lVal : sVal;
+            });
+            return {
+              date: sRow.date,
+              meals: mealsMap,
+              saved: Boolean(lRow && lRow.saved) || Object.values(mealsMap).some(v => v > 0)
+            };
+          })
+        : (messData.dailyMeals || []);
+
+      // Merge Bazar Trips: combine sheet trips with any recent local trip not yet in sheet
+      const incomingTrips = Array.isArray(safeData.bazarTrips) ? safeData.bazarTrips : [];
+      const localTrips = Array.isArray(messData.bazarTrips) ? messData.bazarTrips : [];
+      const recentLocalTrips = localTrips.filter(lt => {
+        if (!lt || !String(lt.id || "").startsWith("trip-")) return false;
+        const ts = Number(String(lt.id).replace("trip-", "")) || 0;
+        const isRecent = ts > 1700000000000 && (Date.now() - ts) < 120000;
+        if (!isRecent) return false;
+        const ltTotal = (lt.items || []).reduce((s, it) => s + Number(it.price || 0), 0);
+        const alreadyInSheet = incomingTrips.some(st => {
+          const stTotal = (st.items || []).reduce((s, it) => s + Number(it.price || 0), 0);
+          return st.date === lt.date && st.shopper === lt.shopper && Math.abs(stTotal - ltTotal) < 0.01;
+        });
+        return !alreadyInSheet;
+      });
+      const mergedTrips = [...recentLocalTrips, ...incomingTrips];
+
+      // Merge Deposits: combine sheet deposits with any recent local deposit not yet in sheet
+      const incomingDeposits = Array.isArray(safeData.deposits) ? safeData.deposits : [];
+      const localDeposits = Array.isArray(messData.deposits) ? messData.deposits : [];
+      const recentLocalDeposits = localDeposits.filter(ld => {
+        if (!ld || !String(ld.id || "").startsWith("dep-")) return false;
+        const parts = String(ld.id).split("-");
+        const ts = Number(parts[1]) || 0;
+        const isRecent = ts > 1700000000000 && (Date.now() - ts) < 120000;
+        if (!isRecent) return false;
+        const alreadyInSheet = incomingDeposits.some(sd =>
+          sd.date === ld.date &&
+          sd.member === ld.member &&
+          Math.abs(Number(sd.amount || 0) - Number(ld.amount || 0)) < 0.01 &&
+          String(sd.notes || "") === String(ld.notes || "")
+        );
+        return !alreadyInSheet;
+      });
+      const mergedDeposits = [...recentLocalDeposits, ...incomingDeposits];
+
+      const activeMonth = safeData.activeMonth || messData.activeMonth || "2026-12";
+      const mergedArchives = {
+        ...(messData.monthlyArchives || {}),
+        ...(safeData.monthlyArchives || {})
+      };
+
+      return {
+        ...messData,
+        ...safeData,
+        activeMonth,
+        monthlyArchives: mergedArchives,
+        members: incomingMembers,
+        fixedCosts: incomingFixed,
+        dailyMeals: mergedMeals,
+        bazarTrips: mergedTrips,
+        deposits: mergedDeposits
+      };
+    }
+
+    async function flushPendingQueue() {
+      const url = localStorage.getItem(STORAGE_KEYS.API_URL);
+      const queue = getPendingQueue();
+      if (!url || queue.length === 0) return;
+
+      const remaining = [];
+      for (let i = 0; i < queue.length; i++) {
+        const item = queue[i];
+        try {
+          await fetch(url, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(item)
+          });
+        } catch (err) {
+          remaining.push(item);
+        }
+      }
+      setPendingQueue(remaining);
+    }
+
+    async function syncWithGoogleSheet(notifyUser = false) {
+      const url = localStorage.getItem(STORAGE_KEYS.API_URL);
+      if (!url) {
+        if (notifyUser) showToast("Refreshed local ledger. Connect your Apps Script URL in 'Sheet API' for cloud sync.", "info");
+        renderAll();
+        return;
+      }
+
+      const icon = document.getElementById("refresh-icon");
+      icon.classList.add("animate-spin");
+
+      try {
+        await flushPendingQueue();
+        const cacheBuster = `_t=${Date.now()}`;
+        const sep = url.indexOf("?") === -1 ? "?" : "&";
+        const res = await fetch(`${url}${sep}action=getState&${cacheBuster}`, { cache: "no-store" });
+        const text = await res.text();
+        const json = JSON.parse(text);
+        if (json && json.status === "ok" && json.data) {
+          messData = mergeSheetStateWithLocal(json.data);
+          viewingMonth = messData.activeMonth;
+          saveLocalData();
+          renderAll();
+          if (notifyUser) showToast("Synced live data across Summary, Bazar, Meals & Deposits!", "success");
+        } else if (notifyUser) {
+          showToast("Sheet responded with an unexpected format. Check Code.gs deployment.", "error");
+        }
+      } catch (err) {
+        console.error(err);
+        if (notifyUser) showToast("Could not reach Apps Script URL. Check deployment ('Anyone') & re-deploy.", "error");
+      } finally {
+        icon.classList.remove("animate-spin");
+        updateSyncBadge();
+      }
+    }
+
+    async function pushChangeToSheet(payload) {
+      const url = localStorage.getItem(STORAGE_KEYS.API_URL);
+      enqueueSheetAction(payload);
+      if (!url) return;
+
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            ...payload,
+            userEmail: currentUser ? currentUser.email : "",
+            userName: currentUser ? currentUser.name : ""
+          })
+        });
+        const queue = getPendingQueue();
+        if (queue.length > 0) {
+          queue.shift();
+          setPendingQueue(queue);
+        }
+      } catch (err) {
+        console.error("Failed to sync change to Google Sheet (kept in queue):", err);
       }
     }
 
@@ -2778,18 +2986,63 @@ const SHEET_ID = "16vpdN8Ewdh42CxDiDjt2cXONR3fvlxdSJdjvrv9nVQ4";
 
 // Predefined Access Control List (Keep in sync with index.html)
 const ROLES = {
-  "rajib.das4445@gmail.com":   "manager",
-  "banikapon7@gmail.com":    "member",
+  "rajib.das4445@gmail.com":    "manager",
+  "banikapon7@gmail.com":     "member",
   "bishal.paul2016@gmail.com":  "member",
-  "swapnoswpn@gmail.com": "member"
+  "swapnoswpn@gmail.com":       "member"
 };
+
+function getSheetFlex(ss, name) {
+  const exact = ss.getSheetByName(name);
+  if (exact) return exact;
+  const target = String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const sheets = ss.getSheets();
+  for (let i = 0; i < sheets.length; i++) {
+    const clean = String(sheets[i].getName() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (clean === target) return sheets[i];
+  }
+  return null;
+}
+
+function parseNum(v) {
+  if (typeof v === "number") return isNaN(v) ? 0 : v;
+  const n = Number(String(v === null || v === undefined ? "" : v).replace(/[^0-9.-]+/g, ""));
+  return isNaN(n) ? 0 : n;
+}
+
+function formatDateSafe(val, tz) {
+  if (!val) return "";
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, tz, "yyyy-MM-dd");
+  }
+  const s = String(val).trim();
+  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    return Utilities.formatDate(parsed, tz, "yyyy-MM-dd");
+  }
+  return s;
+}
+
+function findTotalRow(sheet, startRow, col) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < startRow) return startRow;
+  const vals = sheet.getRange(startRow, col, lastRow - startRow + 1, 1).getValues();
+  for (let i = 0; i < vals.length; i++) {
+    if (String(vals[i][0] || "").toUpperCase().indexOf("TOTAL") !== -1) {
+      return startRow + i;
+    }
+  }
+  return lastRow + 1;
+}
 
 function doGet(e) {
   const ss = SpreadsheetApp.openById(SHEET_ID);
-  const bazarSheet = ss.getSheetByName("Bazar List");
-  const mealSheet = ss.getSheetByName("Daily Meals");
-  const depSheet = ss.getSheetByName("Deposits");
-  const sumSheet = ss.getSheetByName("Summary");
+  const tz = ss.getSpreadsheetTimeZone();
+  const bazarSheet = getSheetFlex(ss, "Bazar List");
+  const mealSheet = getSheetFlex(ss, "Daily Meals");
+  const depSheet = getSheetFlex(ss, "Deposits");
+  const sumSheet = getSheetFlex(ss, "Summary");
   const props = PropertiesService.getScriptProperties();
 
   const activeMonth = props.getProperty("FLAT6B_ACTIVE_MONTH") || "2026-12";
@@ -2800,101 +3053,110 @@ function doGet(e) {
     monthlyArchives = {};
   }
 
-  // Read Dynamic Members & Fixed Costs from Summary (Row 14 down to row before TOTAL)
+  // 1. Read Dynamic Members & Fixed Costs from Summary (Row 14 down to row before TOTAL)
   const members = [];
   const fixedCosts = {};
-  const sumLast = sumSheet.getLastRow();
-  const sumVals = sumSheet.getRange(14, 1, Math.max(1, sumLast - 13), 4).getValues();
-  for (let i = 0; i < sumVals.length; i++) {
-    const label = String(sumVals[i][0] || "").trim();
-    if (!label || label.toUpperCase().indexOf("TOTAL") !== -1) break;
-    members.push(label);
-    fixedCosts[label] = Number(sumVals[i][3] || 0);
-  }
-
-  // Read Daily Meals Header Row 7 to map member names to columns dynamically
-  const mealLastCol = mealSheet.getLastColumn();
-  const mealHeaders = mealSheet.getRange(7, 1, 1, Math.max(3, mealLastCol)).getValues()[0];
-  const memberColIndex = {};
-  members.forEach(m => {
-    const idx = mealHeaders.indexOf(m);
-    if (idx !== -1) memberColIndex[m] = idx;
-  });
-
-  const dailyMeals = [];
-  const mealRows = mealSheet.getRange(8, 1, 31, Math.max(3, mealLastCol)).getValues();
-  mealRows.forEach(r => {
-    if (r[0] && String(r[0]).toUpperCase().indexOf("TOTAL") === -1) {
-      const iso = Utilities.formatDate(new Date(r[0]), ss.getSpreadsheetTimeZone(), "yyyy-MM-dd");
-      const mObj = {};
-      members.forEach(m => {
-        const cIdx = memberColIndex[m];
-        mObj[m] = cIdx !== undefined ? Number(r[cIdx] || 0) : 0;
-      });
-      dailyMeals.push({ date: iso, meals: mObj });
-    }
-  });
-
-  // Read Deposits (Rows 12 up to row before Total)
-  const deposits = [];
-  const depLast = depSheet.getLastRow();
-  if (depLast >= 12) {
-    const depRows = depSheet.getRange(12, 1, depLast - 11, 5).getValues();
-    depRows.forEach((r, idx) => {
-      const rawDate = r[0];
-      const memberName = String(r[1] || "").trim();
-      const amountVal = Number(String(r[2] || 0).replace(/[^0-9.-]+/g, ""));
-      if (rawDate && memberName && String(rawDate).toUpperCase().indexOf("TOTAL") === -1 && amountVal > 0) {
-        const dt = rawDate instanceof Date ? rawDate : new Date(rawDate);
-        const dateStr = !isNaN(dt.getTime())
-          ? Utilities.formatDate(dt, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd")
-          : String(rawDate).slice(0, 10);
-        deposits.push({
-          id: "dep-" + idx + "-" + amountVal,
-          date: dateStr,
-          member: memberName,
-          amount: amountVal,
-          method: String(r[3] || "Cash").trim() || "Cash",
-          notes: String(r[4] || "").trim()
-        });
+  if (sumSheet) {
+    const sumLast = sumSheet.getLastRow();
+    if (sumLast >= 14) {
+      const sumVals = sumSheet.getRange(14, 1, sumLast - 13, 4).getValues();
+      for (let i = 0; i < sumVals.length; i++) {
+        const label = String(sumVals[i][0] || "").trim();
+        if (!label || label.toUpperCase().indexOf("TOTAL") !== -1) break;
+        members.push(label);
+        fixedCosts[label] = parseNum(sumVals[i][3]);
       }
-    });
+    }
   }
 
-  // Read Grouped Bazar Trips (Rows 18 up to row before Total)
-  const bazarTrips = [];
-  const bazLast = bazarSheet.getLastRow();
-  if (bazLast >= 18) {
-    const bazRows = bazarSheet.getRange(18, 1, bazLast - 17, 8).getValues();
-    let currentTrip = null;
-    bazRows.forEach((r, idx) => {
-      if (String(r[0]).toUpperCase().indexOf("TOTAL") !== -1) return;
-      if (r[0]) {
-        if (currentTrip) bazarTrips.push(currentTrip);
-        const rawBDate = r[0];
-        const bDt = rawBDate instanceof Date ? rawBDate : new Date(rawBDate);
-        const bIso = !isNaN(bDt.getTime())
-          ? Utilities.formatDate(bDt, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd")
-          : String(rawBDate).slice(0, 10);
-        currentTrip = {
-          id: "trip-" + idx,
-          date: bIso,
-          shopper: String(r[2] || "").trim(),
-          status: String(r[6] || "Not Deposited").trim() || "Not Deposited",
-          memo: String(r[7] || "").trim(),
-          items: []
-        };
-      } else if (currentTrip && r[3]) {
-        const priceVal = Number(String(r[4] || 0).replace(/[^0-9.-]+/g, ""));
-        if (priceVal > 0) {
-          currentTrip.items.push({
-            name: String(r[3]).replace(/^\\s*•\\s*/, "").trim(),
-            price: priceVal
+  // 2. Read Daily Meals Header Row 7 to map member names to columns dynamically
+  const dailyMeals = [];
+  if (mealSheet) {
+    const mealLastCol = Math.max(3, mealSheet.getLastColumn());
+    const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0].map(h => String(h || "").trim());
+    const memberColIndex = {};
+    members.forEach(m => {
+      const idx = mealHeaders.indexOf(m);
+      if (idx !== -1) memberColIndex[m] = idx;
+    });
+
+    const mealLastRow = mealSheet.getLastRow();
+    if (mealLastRow >= 8) {
+      const rowCount = Math.min(31, mealLastRow - 7);
+      const mealRows = mealSheet.getRange(8, 1, rowCount, mealLastCol).getValues();
+      mealRows.forEach(r => {
+        const iso = formatDateSafe(r[0], tz);
+        if (iso && iso.toUpperCase().indexOf("TOTAL") === -1) {
+          const mObj = {};
+          members.forEach(m => {
+            const cIdx = memberColIndex[m];
+            mObj[m] = cIdx !== undefined ? parseNum(r[cIdx]) : 0;
+          });
+          dailyMeals.push({ date: iso, meals: mObj });
+        }
+      });
+    }
+  }
+
+  // 3. Read Deposits (Rows 12 up to row before Total)
+  const deposits = [];
+  if (depSheet) {
+    const depLast = depSheet.getLastRow();
+    if (depLast >= 12) {
+      const depRows = depSheet.getRange(12, 1, depLast - 11, 5).getValues();
+      depRows.forEach((r, idx) => {
+        const rawStr = String(r[0] || "").toUpperCase();
+        const memberName = String(r[1] || "").trim();
+        const amountVal = parseNum(r[2]);
+        if (rawStr.indexOf("TOTAL") !== -1 || memberName.toUpperCase().indexOf("TOTAL") !== -1) return;
+        const dateStr = formatDateSafe(r[0], tz);
+        if (dateStr && memberName && amountVal > 0) {
+          deposits.push({
+            id: "dep-" + idx + "-" + amountVal,
+            date: dateStr,
+            member: memberName,
+            amount: amountVal,
+            method: String(r[3] || "Cash").trim() || "Cash",
+            notes: String(r[4] || "").trim()
           });
         }
-      }
-    });
-    if (currentTrip) bazarTrips.push(currentTrip);
+      });
+    }
+  }
+
+  // 4. Read Grouped Bazar Trips (Rows 18 up to row before Total)
+  const bazarTrips = [];
+  if (bazarSheet) {
+    const bazLast = bazarSheet.getLastRow();
+    if (bazLast >= 18) {
+      const bazRows = bazarSheet.getRange(18, 1, bazLast - 17, 8).getValues();
+      let currentTrip = null;
+      bazRows.forEach((r, idx) => {
+        const colAStr = String(r[0] || "").trim();
+        if (colAStr.toUpperCase().indexOf("TOTAL") !== -1) return;
+        if (colAStr) {
+          if (currentTrip) bazarTrips.push(currentTrip);
+          const bIso = formatDateSafe(r[0], tz);
+          currentTrip = {
+            id: "trip-" + idx,
+            date: bIso,
+            shopper: String(r[2] || "").trim(),
+            status: String(r[6] || "Not Deposited").trim() || "Not Deposited",
+            memo: String(r[7] || "").trim(),
+            items: []
+          };
+        } else if (currentTrip && String(r[3] || "").trim()) {
+          const priceVal = parseNum(r[4]);
+          if (priceVal > 0) {
+            currentTrip.items.push({
+              name: String(r[3]).replace(/^\\s*•\\s*/, "").trim(),
+              price: priceVal
+            });
+          }
+        }
+      });
+      if (currentTrip) bazarTrips.push(currentTrip);
+    }
   }
 
   return ContentService.createTextOutput(JSON.stringify({
@@ -2914,38 +3176,42 @@ function columnToLetter(col) {
 }
 
 function doPost(e) {
+  if (!e || !e.postData || !e.postData.contents) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Empty body" })).setMimeType(ContentService.MimeType.JSON);
+  }
   const payload = JSON.parse(e.postData.contents);
   const role = ROLES[(payload.userEmail || "").toLowerCase()];
-  if (!role) return ContentService.createTextOutput(JSON.stringify({ status: "unauthorized" }));
+  if (!role) return ContentService.createTextOutput(JSON.stringify({ status: "unauthorized" })).setMimeType(ContentService.MimeType.JSON);
 
   const ss = SpreadsheetApp.openById(SHEET_ID);
+  const tz = ss.getSpreadsheetTimeZone();
 
   // Action 1: Add Daily Bazar (Allowed for BOTH Manager & Members)
   if (payload.action === "addBazar") {
-    const sheet = ss.getSheetByName("Bazar List");
+    const sheet = getSheetFlex(ss, "Bazar List");
     const trip = payload.trip;
-    const lastRow = sheet.getLastRow();
-    let totalRow = lastRow;
-    const colA = sheet.getRange(18, 1, lastRow - 17, 1).getValues();
-    for (let i = 0; i < colA.length; i++) {
-      if (String(colA[i][0]).toUpperCase().indexOf("TOTAL") !== -1) { totalRow = 18 + i; break; }
-    }
-    const n = trip.items.length;
-    sheet.insertRowsBefore(totalRow, n + 1);
-    const dt = new Date(trip.date);
-    const dayName = Utilities.formatDate(dt, ss.getSpreadsheetTimeZone(), "EEEE");
-    sheet.getRange(totalRow, 1, 1, 8).setValues([[
-      dt, dayName, trip.shopper, "▶ " + n + " item(s)", "", "=SUM(E" + (totalRow+1) + ":E" + (totalRow+n) + ")", trip.status, trip.memo
-    ]]).setFontWeight("bold").setBackground("#e8f4ec");
+    if (sheet && trip) {
+      const totalRow = findTotalRow(sheet, 18, 1);
+      const n = trip.items.length;
+      sheet.insertRowsBefore(totalRow, n + 1);
+      const parts = String(trip.date).split("-");
+      const dt = parts.length === 3 ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) : new Date(trip.date);
+      const dayName = Utilities.formatDate(dt, tz, "EEEE");
+      sheet.getRange(totalRow, 1, 1, 8).setValues([[
+        dt, dayName, trip.shopper, "▶ " + n + " item(s)", "", "=SUM(E" + (totalRow+1) + ":E" + (totalRow+n) + ")", trip.status, trip.memo
+      ]]).setFontWeight("bold").setBackground("#e8f4ec");
 
-    for (let i = 0; i < n; i++) {
-      sheet.getRange(totalRow + 1 + i, 1, 1, 8).setValues([[
-        "", "", "", "   • " + trip.items[i].name, trip.items[i].price, "", "", trip.memo
-      ]]).setFontWeight("normal").setBackground("#ffffff");
+      for (let i = 0; i < n; i++) {
+        sheet.getRange(totalRow + 1 + i, 1, 1, 8).setValues([[
+          "", "", "", "   • " + trip.items[i].name, parseNum(trip.items[i].price), "", "", trip.memo
+        ]]).setFontWeight("normal").setBackground("#ffffff");
+      }
+      try {
+        const grp = sheet.getRange(totalRow + 1, 1, n, 1);
+        grp.shiftRowGroupDepth(1);
+        sheet.getRowGroup(totalRow + 1, 1).collapse();
+      } catch (err) {}
     }
-    const grp = sheet.getRange(totalRow + 1, 1, n, 1);
-    grp.shiftRowGroupDepth(1);
-    sheet.getRowGroup(totalRow + 1, 1).collapse();
   }
 
   // Manager-Only Actions
@@ -2966,128 +3232,136 @@ function doPost(e) {
         props.setProperty("FLAT6B_ACTIVE_MONTH", payload.toMonth);
       }
 
-      // Reset meal counts in Daily Meals rows 8-38 to 0
-      const mealSheet = ss.getSheetByName("Daily Meals");
-      const mealLastCol = mealSheet.getLastColumn();
-      if (mealLastCol >= 3) {
-        mealSheet.getRange(8, 3, 31, mealLastCol - 2).setValue(0);
+      const mealSheet = getSheetFlex(ss, "Daily Meals");
+      if (mealSheet) {
+        const mealLastCol = mealSheet.getLastColumn();
+        const mealLastRow = Math.max(8, mealSheet.getLastRow());
+        if (mealLastCol >= 3 && mealLastRow >= 8) {
+          mealSheet.getRange(8, 3, mealLastRow - 7, mealLastCol - 2).setValue(0);
+        }
       }
     }
     if (payload.action === "updateMeal") {
-      const sheet = ss.getSheetByName("Daily Meals");
-      const lastCol = sheet.getLastColumn();
-      const headers = sheet.getRange(7, 1, 1, lastCol).getValues()[0];
-      const targetCol = headers.indexOf(payload.member) + 1;
-      if (targetCol > 0) {
-        const dates = sheet.getRange("A8:A38").getValues();
-        for (let i = 0; i < dates.length; i++) {
-          const iso = Utilities.formatDate(new Date(dates[i][0]), ss.getSpreadsheetTimeZone(), "yyyy-MM-dd");
-          if (iso === payload.date) {
-            sheet.getRange(8 + i, targetCol).setValue(payload.meals);
-            break;
+      const sheet = getSheetFlex(ss, "Daily Meals");
+      if (sheet) {
+        const lastCol = Math.max(3, sheet.getLastColumn());
+        const headers = sheet.getRange(7, 1, 1, lastCol).getValues()[0].map(h => String(h || "").trim());
+        const targetCol = headers.indexOf(String(payload.member || "").trim()) + 1;
+        if (targetCol > 0) {
+          const lastRow = Math.max(8, sheet.getLastRow());
+          const dates = sheet.getRange(8, 1, lastRow - 7, 1).getValues();
+          for (let i = 0; i < dates.length; i++) {
+            const iso = formatDateSafe(dates[i][0], tz);
+            if (iso === payload.date) {
+              sheet.getRange(8 + i, targetCol).setValue(parseNum(payload.meals));
+              break;
+            }
           }
         }
       }
     }
     if (payload.action === "addDeposit") {
-      const sheet = ss.getSheetByName("Deposits");
+      const sheet = getSheetFlex(ss, "Deposits");
       const dep = payload.deposit;
-      const lastRow = sheet.getLastRow();
-      let totalRow = lastRow;
-      const colA = sheet.getRange(12, 1, lastRow - 11, 1).getValues();
-      for (let i = 0; i < colA.length; i++) {
-        if (String(colA[i][0]).toUpperCase().indexOf("TOTAL") !== -1) { totalRow = 12 + i; break; }
+      if (sheet && dep) {
+        const totalRow = findTotalRow(sheet, 12, 1);
+        sheet.insertRowsBefore(totalRow, 1);
+        const parts = String(dep.date).split("-");
+        const dt = parts.length === 3 ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) : new Date(dep.date);
+        sheet.getRange(totalRow, 1, 1, 5).setValues([[dt, dep.member, parseNum(dep.amount), dep.method, dep.notes]]);
       }
-      sheet.insertRowsBefore(totalRow, 1);
-      sheet.getRange(totalRow, 1, 1, 5).setValues([[new Date(dep.date), dep.member, dep.amount, dep.method, dep.notes]]);
     }
     if (payload.action === "updateFixedCost") {
-      const sheet = ss.getSheetByName("Summary");
-      const lastRow = sheet.getLastRow();
-      const names = sheet.getRange(14, 1, Math.max(1, lastRow - 13), 1).getValues();
-      for (let i = 0; i < names.length; i++) {
-        if (String(names[i][0]).trim() === payload.member) {
-          sheet.getRange(14 + i, 4).setValue(payload.amount);
-          break;
+      const sheet = getSheetFlex(ss, "Summary");
+      if (sheet) {
+        const totalRow = findTotalRow(sheet, 14, 1);
+        const count = Math.max(1, totalRow - 14);
+        const names = sheet.getRange(14, 1, count, 1).getValues();
+        for (let i = 0; i < names.length; i++) {
+          if (String(names[i][0] || "").trim() === String(payload.member || "").trim()) {
+            sheet.getRange(14 + i, 4).setValue(parseNum(payload.amount));
+            break;
+          }
         }
       }
     }
     if (payload.action === "addMember") {
-      const sumSheet = ss.getSheetByName("Summary");
-      const mealSheet = ss.getSheetByName("Daily Meals");
-      const depSheet = ss.getSheetByName("Deposits");
-      const memberName = payload.member;
+      const sumSheet = getSheetFlex(ss, "Summary");
+      const mealSheet = getSheetFlex(ss, "Daily Meals");
+      const depSheet = getSheetFlex(ss, "Deposits");
+      const memberName = String(payload.member || "").trim();
 
-      const mealLastCol = mealSheet.getLastColumn();
-      const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0];
-      const totalColIdx = mealHeaders.findIndex(h => String(h).toUpperCase().indexOf("TOTAL") !== -1);
-      const insertCol = totalColIdx !== -1 ? totalColIdx + 1 : mealLastCol;
-      mealSheet.insertColumnBefore(insertCol);
-      mealSheet.getRange(7, insertCol).setValue(memberName);
-      mealSheet.getRange(8, insertCol, 31, 1).setValue(0);
-      const newMemberLetter = columnToLetter(insertCol);
-      mealSheet.getRange(39, insertCol).setFormula("=SUM(" + newMemberLetter + "8:" + newMemberLetter + "38)");
+      if (mealSheet && memberName) {
+        const mealLastCol = Math.max(3, mealSheet.getLastColumn());
+        const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0].map(h => String(h || "").trim());
+        const totalColIdx = mealHeaders.findIndex(h => h.toUpperCase().indexOf("TOTAL") !== -1);
+        const insertCol = totalColIdx !== -1 ? totalColIdx + 1 : mealLastCol;
+        mealSheet.insertColumnBefore(insertCol);
+        mealSheet.getRange(7, insertCol).setValue(memberName);
+        mealSheet.getRange(8, insertCol, 31, 1).setValue(0);
+        const newMemberLetter = columnToLetter(insertCol);
+        mealSheet.getRange(39, insertCol).setFormula("=SUM(" + newMemberLetter + "8:" + newMemberLetter + "38)");
 
-      const newTotalCol = insertCol + 1;
-      for (let r = 8; r <= 39; r++) {
-        mealSheet.getRange(r, newTotalCol).setFormula("=SUM(C" + r + ":" + newMemberLetter + r + ")");
-      }
-
-      const sumLast = sumSheet.getLastRow();
-      let sumTotalRow = sumLast;
-      const sumColA = sumSheet.getRange(14, 1, Math.max(1, sumLast - 13), 1).getValues();
-      for (let i = 0; i < sumColA.length; i++) {
-        if (String(sumColA[i][0]).toUpperCase().indexOf("TOTAL") !== -1) { sumTotalRow = 14 + i; break; }
-      }
-      sumSheet.insertRowsBefore(sumTotalRow, 1);
-      sumSheet.getRange(sumTotalRow, 1).setValue(memberName);
-      sumSheet.getRange(sumTotalRow, 2).setFormula("='Daily Meals'!" + newMemberLetter + "39");
-      sumSheet.getRange(sumTotalRow, 3).setFormula("=B" + sumTotalRow + "*$B$7");
-      sumSheet.getRange(sumTotalRow, 4).setValue(Number(payload.fixedCost || 0));
-      sumSheet.getRange(sumTotalRow, 5).setFormula("=C" + sumTotalRow + "+D" + sumTotalRow);
-      sumSheet.getRange(sumTotalRow, 6).setFormula("=SUMIF(Deposits!$B$12:$B$100, A" + sumTotalRow + ", Deposits!$C$12:$C$100)");
-      sumSheet.getRange(sumTotalRow, 7).setFormula("=F" + sumTotalRow + "-E" + sumTotalRow);
-
-      if (payload.initialDeposit && Number(payload.initialDeposit.amount) > 0) {
-        const dep = payload.initialDeposit;
-        const depLast = depSheet.getLastRow();
-        let depTotalRow = depLast;
-        const depColA = depSheet.getRange(12, 1, Math.max(1, depLast - 11), 1).getValues();
-        for (let i = 0; i < depColA.length; i++) {
-          if (String(depColA[i][0]).toUpperCase().indexOf("TOTAL") !== -1) { depTotalRow = 12 + i; break; }
+        const newTotalCol = insertCol + 1;
+        for (let r = 8; r <= 39; r++) {
+          mealSheet.getRange(r, newTotalCol).setFormula("=SUM(C" + r + ":" + newMemberLetter + r + ")");
         }
+
+        if (sumSheet) {
+          const sumTotalRow = findTotalRow(sumSheet, 14, 1);
+          sumSheet.insertRowsBefore(sumTotalRow, 1);
+          sumSheet.getRange(sumTotalRow, 1).setValue(memberName);
+          sumSheet.getRange(sumTotalRow, 2).setFormula("='Daily Meals'!" + newMemberLetter + "39");
+          sumSheet.getRange(sumTotalRow, 3).setFormula("=B" + sumTotalRow + "*$B$7");
+          sumSheet.getRange(sumTotalRow, 4).setValue(parseNum(payload.fixedCost));
+          sumSheet.getRange(sumTotalRow, 5).setFormula("=C" + sumTotalRow + "+D" + sumTotalRow);
+          sumSheet.getRange(sumTotalRow, 6).setFormula("=SUMIF(Deposits!$B$12:$B$100, A" + sumTotalRow + ", Deposits!$C$12:$C$100)");
+          sumSheet.getRange(sumTotalRow, 7).setFormula("=F" + sumTotalRow + "-E" + sumTotalRow);
+        }
+      }
+
+      if (depSheet && payload.initialDeposit && parseNum(payload.initialDeposit.amount) > 0) {
+        const dep = payload.initialDeposit;
+        const depTotalRow = findTotalRow(depSheet, 12, 1);
         depSheet.insertRowsBefore(depTotalRow, 1);
-        depSheet.getRange(depTotalRow, 1, 1, 5).setValues([[new Date(dep.date), dep.member, dep.amount, dep.method, dep.notes]]);
+        const parts = String(dep.date).split("-");
+        const dt = parts.length === 3 ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) : new Date(dep.date);
+        depSheet.getRange(depTotalRow, 1, 1, 5).setValues([[dt, dep.member, parseNum(dep.amount), dep.method, dep.notes]]);
       }
     }
     if (payload.action === "deleteMember") {
-      const sumSheet = ss.getSheetByName("Summary");
-      const mealSheet = ss.getSheetByName("Daily Meals");
-      const depSheet = ss.getSheetByName("Deposits");
-      const target = payload.member;
+      const sumSheet = getSheetFlex(ss, "Summary");
+      const mealSheet = getSheetFlex(ss, "Daily Meals");
+      const depSheet = getSheetFlex(ss, "Deposits");
+      const target = String(payload.member || "").trim();
 
-      const sumLast = sumSheet.getLastRow();
-      const sumColA = sumSheet.getRange(14, 1, Math.max(1, sumLast - 13), 1).getValues();
-      for (let i = 0; i < sumColA.length; i++) {
-        if (String(sumColA[i][0]).trim() === target) {
-          sumSheet.deleteRow(14 + i);
-          break;
+      if (sumSheet && target) {
+        const sumTotalRow = findTotalRow(sumSheet, 14, 1);
+        const count = Math.max(1, sumTotalRow - 14);
+        const sumColA = sumSheet.getRange(14, 1, count, 1).getValues();
+        for (let i = 0; i < sumColA.length; i++) {
+          if (String(sumColA[i][0] || "").trim() === target) {
+            sumSheet.deleteRow(14 + i);
+            break;
+          }
         }
       }
 
-      const mealLastCol = mealSheet.getLastColumn();
-      const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0];
-      const delColIdx = mealHeaders.indexOf(target);
-      if (delColIdx !== -1) {
-        mealSheet.deleteColumn(delColIdx + 1);
-        const updatedLastCol = mealSheet.getLastColumn();
-        const lastMemberLetter = columnToLetter(updatedLastCol - 1);
-        for (let r = 8; r <= 39; r++) {
-          mealSheet.getRange(r, updatedLastCol).setFormula("=SUM(C" + r + ":" + lastMemberLetter + r + ")");
+      if (mealSheet && target) {
+        const mealLastCol = Math.max(3, mealSheet.getLastColumn());
+        const mealHeaders = mealSheet.getRange(7, 1, 1, mealLastCol).getValues()[0].map(h => String(h || "").trim());
+        const delColIdx = mealHeaders.indexOf(target);
+        if (delColIdx !== -1) {
+          mealSheet.deleteColumn(delColIdx + 1);
+          const updatedLastCol = mealSheet.getLastColumn();
+          const lastMemberLetter = columnToLetter(updatedLastCol - 1);
+          for (let r = 8; r <= 39; r++) {
+            mealSheet.getRange(r, updatedLastCol).setFormula("=SUM(C" + r + ":" + lastMemberLetter + r + ")");
+          }
         }
       }
 
-      if (payload.removeDeposits) {
+      if (depSheet && payload.removeDeposits && target) {
         const depLast = depSheet.getLastRow();
         for (let r = depLast; r >= 12; r--) {
           const val = String(depSheet.getRange(r, 2).getValue() || "").trim();
