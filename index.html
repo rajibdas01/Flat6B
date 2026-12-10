@@ -6,6 +6,8 @@
   <title>Flat 6B — Mess Meal & Bazar Manager</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -77,7 +79,7 @@
               id="login-email"
               type="email"
               required
-              placeholder="e.g., rajib@gmail.com"
+              placeholder="e.g., rajib.das4445@gmail.com"
               class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm font-medium transition"
             />
           </div>
@@ -241,9 +243,14 @@
                   <p id="mess-summary-subtitle" class="text-xs text-slate-500">Overall December 2026 mess overview</p>
                 </div>
               </div>
-              <span class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                Flat 6B
-              </span>
+              <div class="flex items-center gap-2">
+                <button onclick="downloadMonthPdf()" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i><span><span class="hidden sm:inline">Download </span>PDF</span>
+                </button>
+                <span class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                  Flat 6B
+                </span>
+              </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -647,7 +654,7 @@
             <i data-lucide="banknote" class="w-4 h-4"></i>
           </div>
           <div>
-            <h3 class="font-extrabold text-base leading-tight">Record Member Deposit</h3>
+            <h3 id="dep-modal-title" class="font-extrabold text-base leading-tight">Record Member Deposit</h3>
             <p class="text-[11px] text-emerald-100">Manager Only • Updates mess fund immediately</p>
           </div>
         </div>
@@ -686,7 +693,7 @@
         </div>
         <div class="flex items-center gap-2 pt-2">
           <button type="button" onclick="closeDepositModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs">Cancel</button>
-          <button type="submit" class="w-2/3 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md">Save Deposit</button>
+          <button type="submit" class="w-2/3 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md" id="dep-submit-btn">Save Deposit</button>
         </div>
       </form>
     </div>
@@ -885,7 +892,7 @@
     function newId(p) { return p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
     const DEFAULT_ALLOWED_USERS = {
-      "rajibcse001@gmail.com":    { name: "Rajib Das",   role: "manager", avatar: "R" },
+      "rajib.das4445@gmail.com":    { name: "Rajib Das",   role: "manager", avatar: "R" },
       "banikapon7@gmail.com":       { name: "Apon Banik",  role: "member",  avatar: "A" },
       "bishal.paul2016@gmail.com":  { name: "Bishal Paul", role: "member",  avatar: "B" },
       "swapnoswpn@gmail.com":       { name: "Subrata",     role: "member",  avatar: "S" }
@@ -2096,6 +2103,7 @@
         : list.map(dep => {
           const dInfo = formatDateNice(dep.date);
           const depRoleLabel = getMemberRoleLabel(dep.member);
+          const canEditDep = isManager() && !isViewingArchive();
           return `
             <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
               <div class="flex items-center gap-3">
@@ -2113,10 +2121,147 @@
               </div>
               <div class="text-right">
                 <div class="font-extrabold text-brand-700 text-sm">+৳${Number(dep.amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}</div>
+                ${canEditDep ? `<div class="mt-1 flex justify-end gap-3 text-[11px] font-semibold">
+                  <button onclick="openEditDeposit('${dep.id}')" class="text-indigo-600 hover:text-indigo-800">Edit</button>
+                  <button onclick="deleteDeposit('${dep.id}')" class="text-rose-600 hover:text-rose-700">Delete</button>
+                </div>` : ""}
               </div>
             </div>
           `;
         }).join("");
+    }
+
+    // ---------- Monthly PDF statement ----------
+    function makeStatementPdf(JsPDF, c) {
+      const doc = new JsPDF({ unit: "pt", format: "a4" });
+      const pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight(), M = 36;
+      const green = [5, 150, 105], dark = [15, 23, 42], grey = [100, 116, 139];
+      const tk = n => (n < -0.005 ? "-" : "") + "Tk " + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const m1 = n => Number(n).toFixed(1);
+      const table = o => doc.autoTable({ margin: { left: M, right: M }, theme: "grid", styles: { fontSize: 8.5, cellPadding: 4, textColor: dark, lineColor: [226, 232, 240] }, headStyles: { fillColor: green, textColor: 255, fontStyle: "bold" }, footStyles: { fillColor: [226, 232, 240], textColor: dark, fontStyle: "bold" }, ...o,
+        didParseCell: d => {
+          const cs = (o.columnStyles || {})[d.column.index];
+          if ((d.section === "head" || d.section === "foot") && cs && cs.halign) d.cell.styles.halign = cs.halign;
+          if (o.didParseCell) o.didParseCell(d);
+        } });
+
+      doc.setFillColor(...green); doc.rect(0, 0, pageW, 70, "F");
+      doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text("Flat 6B - Mess Statement", M, 34);
+      doc.setFontSize(11); doc.setFont("helvetica", "normal");
+      doc.text(c.monthLabel + (c.archived ? "  (archived month)" : "  (current month)"), M, 54);
+      doc.setFontSize(8.5); doc.text("Generated: " + c.generated, pageW - M, 54, { align: "right" });
+
+      const mt = c.metrics, b = mt.breakdown;
+      const totalDue = b.reduce((s, x) => s + (x.finalBalance < -0.005 ? -x.finalBalance : 0), 0);
+      const totalRefund = b.reduce((s, x) => s + (x.finalBalance > 0.005 ? x.finalBalance : 0), 0);
+      let y = 70;
+      const heading = t => {
+        y = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y) + 24;
+        if (y > pageH - 100) { doc.addPage(); y = 48; }
+        doc.setTextColor(...dark); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(t, M, y);
+        return y + 8;
+      };
+
+      table({ startY: heading("Mess Summary"), body: [
+        ["Total Meals", m1(mt.totalMeals), "Meal Rate", tk(mt.mealRate) + " / meal"],
+        ["Total Bazar Cost", tk(mt.totalBazar), "Total Deposits", tk(mt.totalDeposit)],
+        ["Mess Balance (Deposits - Bazar)", tk(mt.messBalance), "Members with Due", String(mt.dueCount) + " of " + b.length],
+        ["Total Due (to collect)", tk(totalDue), "Total Refund (to return)", tk(totalRefund)]
+      ], columnStyles: { 0: { fontStyle: "bold", fillColor: [241, 245, 249] }, 2: { fontStyle: "bold", fillColor: [241, 245, 249] } } });
+
+      const status = x => x.finalBalance < -0.005 ? "DUE " + tk(-x.finalBalance) : x.finalBalance > 0.005 ? "REFUND " + tk(x.finalBalance) : "Settled";
+      table({ startY: heading("Per-Member Cost and Settlement"),
+        head: [["Member", "Meals", "Meal Cost", "Fixed Cost", "Total Cost", "Deposit", "Due / Refund"]],
+        body: b.map(x => [x.member, m1(x.meals), tk(x.mealCost), tk(x.fixedCost), tk(x.totalCost), tk(x.deposit), status(x)]),
+        foot: [["TOTAL", m1(mt.totalMeals), tk(b.reduce((s, x) => s + x.mealCost, 0)), tk(b.reduce((s, x) => s + x.fixedCost, 0)), tk(b.reduce((s, x) => s + x.totalCost, 0)), tk(mt.totalDeposit), "Due " + tk(totalDue) + " / Refund " + tk(totalRefund)]],
+        columnStyles: { 1: { halign: "center" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right", fontStyle: "bold" } },
+        didParseCell: d => { if (d.section === "body" && d.column.index === 6) { const x = b[d.row.index]; d.cell.styles.textColor = x.finalBalance < -0.005 ? [190, 18, 60] : x.finalBalance > 0.005 ? [4, 120, 87] : grey; } } });
+
+      const colTot = c.members.map((_, i) => c.dailyMeals.reduce((s, r) => s + r.vals[i], 0));
+      const mealStyles = { 0: { cellWidth: 44 }, 1: { cellWidth: 30 } };
+      for (let i = 2; i < c.members.length + 3; i++) mealStyles[i] = { halign: "center" };
+      table({ startY: heading("Daily Meals"), styles: { fontSize: 8, cellPadding: 3, textColor: dark, lineColor: [226, 232, 240] },
+        head: [["Date", "Day", ...c.members, "Total"]],
+        body: c.dailyMeals.map(r => [r.date, r.day, ...r.vals.map(m1), m1(r.total)]),
+        foot: [["TOTAL", "", ...colTot.map(m1), m1(mt.totalMeals)]], columnStyles: mealStyles });
+
+      table({ startY: heading("Deposits"),
+        head: [["Date", "Member", "Method", "Notes", "Amount"]],
+        body: c.deposits.length ? c.deposits.map(d => [d.date, d.member, d.method || "Cash", d.notes || "", tk(Number(d.amount))]) : [["No deposits recorded", "", "", "", ""]],
+        foot: [["TOTAL", "", "", "", tk(mt.totalDeposit)]], columnStyles: { 4: { halign: "right" } } });
+
+      table({ startY: heading("Bazar Trips"),
+        head: [["Date", "Shopper", "Memo", "Items", "Status", "Subtotal"]],
+        body: c.bazarTrips.length ? c.bazarTrips.map(t => [t.date, t.shopper, t.memo || "", (t.items || []).map(i => i.name + " (" + tk(Number(i.price)) + ")").join("\n"), t.status || "", tk((t.items || []).reduce((s, i) => s + Number(i.price || 0), 0))]) : [["No bazar trips recorded", "", "", "", "", ""]],
+        foot: [["TOTAL", "", "", "", "", tk(mt.totalBazar)]], columnStyles: { 3: { cellWidth: 150 }, 5: { halign: "right" } } });
+
+      const pages = doc.internal.getNumberOfPages();
+      for (let p = 1; p <= pages; p++) {
+        doc.setPage(p); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...grey);
+        doc.text("Flat 6B Mess  -  " + c.monthLabel + "  -  Page " + p + " of " + pages, pageW / 2, pageH - 18, { align: "center" });
+      }
+      return doc;
+    }
+
+    function downloadMonthPdf() {
+      const lib = window.jspdf && window.jspdf.jsPDF;
+      if (!lib) { showToast("PDF tool is still loading. Check your internet and try again.", "error"); return; }
+      try {
+        const v = getActiveMonthRecords(), metrics = computeMessMetrics(), ym = viewingMonth || messData.activeMonth;
+        const dailyMeals = v.dailyMeals.map(r => {
+          const vals = v.members.map(m => savedMeal(r, m)), info = formatDateNice(r.date);
+          return { date: info.short, day: String(info.day || "").slice(0, 3), vals, total: vals.reduce((s, x) => s + x, 0) };
+        });
+        const byDate = (x, y) => String(x.date).localeCompare(String(y.date));
+        const doc = makeStatementPdf(lib, {
+          monthLabel: formatMonthLabel(ym), archived: isViewingArchive(), members: v.members, metrics, dailyMeals,
+          deposits: v.deposits.slice().sort(byDate), bazarTrips: v.bazarTrips.slice().sort(byDate),
+          generated: new Date().toLocaleString("en-GB")
+        });
+        doc.save("Flat6B_Mess_Statement_" + ym + ".pdf");
+        showToast("PDF downloaded.", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Could not create the PDF.", "error");
+      }
+    }
+
+
+    let editingDepositId = null;
+
+    function setDepositModalMode(editing) {
+      document.getElementById("dep-modal-title").textContent = editing ? "Edit Member Deposit" : "Record Member Deposit";
+      document.getElementById("dep-submit-btn").textContent = editing ? "Update Deposit" : "Save Deposit";
+    }
+
+    function openEditDeposit(id) {
+      if (!isManager() || isViewingArchive()) return;
+      const dep = messData.deposits.find(d => d.id === id);
+      if (!dep) return;
+      const memSel = document.getElementById("dep-member");
+      if (![...memSel.options].some(o => o.value === dep.member)) memSel.add(new Option(dep.member, dep.member));
+      const methSel = document.getElementById("dep-method");
+      if (![...methSel.options].some(o => o.value === (dep.method || "Cash"))) methSel.add(new Option(dep.method, dep.method));
+      document.getElementById("dep-date").value = dep.date;
+      memSel.value = dep.member;
+      document.getElementById("dep-amount").value = dep.amount;
+      methSel.value = dep.method || "Cash";
+      document.getElementById("dep-notes").value = dep.notes || "";
+      editingDepositId = id;
+      setDepositModalMode(true);
+      document.getElementById("deposit-modal").classList.remove("hidden");
+    }
+
+    async function deleteDeposit(id) {
+      if (!isManager() || isViewingArchive()) return;
+      const dep = messData.deposits.find(d => d.id === id);
+      if (!dep) return;
+      if (!confirm(`Delete the ৳${Number(dep.amount).toLocaleString("en-US")} deposit of ${dep.member} (${dep.date})?`)) return;
+      messData.deposits = messData.deposits.filter(d => d.id !== id);
+      saveLocalData();
+      renderAll();
+      await pushChangeToSheet({ action: "deleteDeposit", month: messData.activeMonth, depositId: id });
+      showToast("Deposit deleted.", "info");
     }
 
     function openDepositModal() {
@@ -2129,16 +2274,36 @@
       document.getElementById("dep-date").value = todayIso.startsWith(activeYM) ? todayIso : `${activeYM}-01`;
       document.getElementById("dep-amount").value = "";
       document.getElementById("dep-notes").value = "";
+      editingDepositId = null;
+      setDepositModalMode(false);
       document.getElementById("deposit-modal").classList.remove("hidden");
     }
 
     function closeDepositModal() {
+      editingDepositId = null;
       document.getElementById("deposit-modal").classList.add("hidden");
     }
 
     document.getElementById("deposit-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!isManager() || isViewingArchive()) return;
+
+      if (editingDepositId) {
+        const dep = messData.deposits.find(d => d.id === editingDepositId);
+        if (!dep) { closeDepositModal(); return; }
+        dep.date = document.getElementById("dep-date").value;
+        dep.member = document.getElementById("dep-member").value;
+        dep.amount = Number(document.getElementById("dep-amount").value);
+        dep.method = document.getElementById("dep-method").value;
+        dep.notes = cleanText(document.getElementById("dep-notes").value);
+        const edited = { ...dep };
+        saveLocalData();
+        closeDepositModal();
+        renderAll();
+        await pushChangeToSheet({ action: "updateDeposit", month: messData.activeMonth, deposit: edited });
+        showToast(`Updated deposit for ${edited.member}.`, "success");
+        return;
+      }
 
       const newDep = {
         id: newId("dep"),
