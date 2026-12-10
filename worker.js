@@ -1,6 +1,6 @@
 // Flat 6B — Cloudflare Worker API on D1 (SQLite). Same protocol the app already speaks.
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
-const MANAGER_ACTIONS = ["startNewMonth", "updateMeal", "addDeposit", "addMember", "deleteMember", "toggleBazarStatus", "deleteBazar"];
+const MANAGER_ACTIONS = ["startNewMonth", "updateMeal", "addDeposit", "updateDeposit", "deleteDeposit", "addMember", "deleteMember", "toggleBazarStatus", "deleteBazar"];
 const OK = { status: "ok" }, BAD = { status: "bad_request" };
 
 const reply = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
@@ -109,6 +109,12 @@ async function handlePost(req, env) {
     const d = p.deposit || {}, id = clean(d.id, 60), member = clean(d.member, 80), amt = money(d.amount);
     if (!id || !isDate(d.date) || amt <= 0 || !(await memberExists(member))) return BAD;
     st.push(S("INSERT OR IGNORE INTO deposits (id, month, date, member, amount, method, notes) VALUES (?, ?, ?, ?, ?, ?, ?)", id, active, d.date, member, amt, clean(d.method, 40) || "Cash", clean(d.notes)));
+  } else if (a === "updateDeposit") {
+    const d = p.deposit || {}, member = clean(d.member, 80), amt = money(d.amount);
+    if (!d.id || !isDate(d.date) || amt <= 0 || !(await memberExists(member))) return BAD;
+    st.push(S("UPDATE deposits SET date = ?, member = ?, amount = ?, method = ?, notes = ? WHERE id = ? AND month = ?", d.date, member, amt, clean(d.method, 40) || "Cash", clean(d.notes), String(d.id), active));
+  } else if (a === "deleteDeposit") {
+    st.push(S("DELETE FROM deposits WHERE id = ? AND month = ?", String(p.depositId), active));
   } else if (a === "addMember") {
     const name = clean(p.member, 80), email = String(p.email || "").trim().toLowerCase();
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return BAD;
