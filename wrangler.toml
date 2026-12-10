@@ -1,0 +1,11 @@
+name = "flat6b"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[assets]
+directory = "./"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "flat6b"
+database_id = "PASTE-YOUR-DATABASE-ID-HERE"
