@@ -2190,10 +2190,6 @@
         body: c.deposits.length ? c.deposits.map(d => [d.date, d.member, d.method || "Cash", d.notes || "", tk(Number(d.amount))]) : [["No deposits recorded", "", "", "", ""]],
         foot: [["TOTAL", "", "", "", tk(mt.totalDeposit)]], columnStyles: { 4: { halign: "right" } } });
 
-      table({ startY: heading("Bazar Trips"),
-        head: [["Date", "Shopper", "Memo", "Items", "Status", "Subtotal"]],
-        body: c.bazarTrips.length ? c.bazarTrips.map(t => [t.date, t.shopper, t.memo || "", (t.items || []).map(i => i.name + " (" + tk(Number(i.price)) + ")").join("\n"), t.status || "", tk((t.items || []).reduce((s, i) => s + Number(i.price || 0), 0))]) : [["No bazar trips recorded", "", "", "", "", ""]],
-        foot: [["TOTAL", "", "", "", "", tk(mt.totalBazar)]], columnStyles: { 3: { cellWidth: 150 }, 5: { halign: "right" } } });
 
       const pages = doc.internal.getNumberOfPages();
       for (let p = 1; p <= pages; p++) {
@@ -2215,7 +2211,7 @@
         const byDate = (x, y) => String(x.date).localeCompare(String(y.date));
         const doc = makeStatementPdf(lib, {
           monthLabel: formatMonthLabel(ym), archived: isViewingArchive(), members: v.members, metrics, dailyMeals,
-          deposits: v.deposits.slice().sort(byDate), bazarTrips: v.bazarTrips.slice().sort(byDate),
+          deposits: v.deposits.slice().sort(byDate),
           generated: new Date().toLocaleString("en-GB")
         });
         doc.save("Flat6B_Mess_Statement_" + ym + ".pdf");
