@@ -8,4 +8,4 @@ directory = "./"
 [[d1_databases]]
 binding = "DB"
 database_name = "flat6b"
-database_id = "PASTE-YOUR-DATABASE-ID-HERE"
+database_id = "27b9db34-42b1-467d-9f3d-bffcb1c1bc5e"
