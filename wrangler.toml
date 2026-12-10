@@ -1,0 +1,15 @@
+name = "flat6b-mess"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "flat6b"
+database_id = "PASTE_DATABASE_ID_HERE"
+
+[vars]
+TIMEZONE = "Asia/Dhaka"
