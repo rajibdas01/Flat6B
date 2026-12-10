@@ -96,6 +96,22 @@ async function handlePost(req, env) {
     const status = isMgr && t.status === "Deposited" ? "Deposited" : "Not Deposited";
     st.push(S("INSERT INTO bazar_trips (id, month, date, shopper, status, memo) VALUES (?, ?, ?, ?, ?, ?)", id, active, t.date, shopper, status, clean(t.memo)));
     items.forEach((i) => st.push(S("INSERT INTO bazar_items (trip_id, name, price) VALUES (?, ?, ?)", id, i.name, i.price)));
+  } else if (a === "updateBazar") {
+    const t = p.trip || {}, id = clean(t.id, 60);
+    const items = (Array.isArray(t.items) ? t.items : []).slice(0, 60).map((i) => ({ name: clean(i.name), price: money(i.price) })).filter((i) => i.name && i.price > 0);
+    if (!id || !isDate(t.date) || !items.length) return BAD;
+    const cur = await has("SELECT shopper, status FROM bazar_trips WHERE id = ? AND month = ?", id, active);
+    if (!cur) return BAD;
+    if (!isMgr && cur.shopper !== me.name) return { status: "forbidden" };
+    let shopper = cur.shopper, status = cur.status;
+    if (isMgr) {
+      const s = clean(t.shopper, 80);
+      if (await memberExists(s)) shopper = s;
+      status = t.status === "Deposited" ? "Deposited" : "Not Deposited";
+    }
+    st.push(S("UPDATE bazar_trips SET date = ?, shopper = ?, status = ?, memo = ? WHERE id = ? AND month = ?", t.date, shopper, status, clean(t.memo), id, active));
+    st.push(S("DELETE FROM bazar_items WHERE trip_id = ?", id));
+    items.forEach((i) => st.push(S("INSERT INTO bazar_items (trip_id, name, price) VALUES (?, ?, ?)", id, i.name, i.price)));
   } else if (a === "toggleBazarStatus") {
     st.push(S("UPDATE bazar_trips SET status = ? WHERE id = ? AND month = ?", p.status === "Deposited" ? "Deposited" : "Not Deposited", String(p.tripId), active));
   } else if (a === "deleteBazar") {
