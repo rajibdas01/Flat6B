@@ -81,7 +81,7 @@
               id="login-email"
               type="email"
               required
-              placeholder="e.g., rajib.das4445@gmail.com"
+              placeholder="e.g., rajib@gmail.com"
               class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm font-medium transition"
             />
           </div>
@@ -578,7 +578,7 @@
             <i data-lucide="shopping-cart" class="w-4 h-4"></i>
           </div>
           <div>
-            <h3 class="font-extrabold text-base leading-tight">Add Daily Bazar</h3>
+            <h3 id="bazar-modal-title" class="font-extrabold text-base leading-tight">Add Daily Bazar</h3>
             <p class="text-[11px] text-emerald-100">Add multiple items & prices for a shopping trip</p>
           </div>
         </div>
@@ -640,7 +640,7 @@
           <button type="button" onclick="closeBazarModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition">Cancel</button>
           <button type="submit" class="w-2/3 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-1.5">
             <i data-lucide="check-circle" class="w-4 h-4"></i>
-            <span>Save Bazar to Sheet</span>
+            <span id="bazar-submit-label">Save Bazar</span>
           </button>
         </div>
       </form>
@@ -894,7 +894,7 @@
     function newId(p) { return p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
     const DEFAULT_ALLOWED_USERS = {
-      "rajib.das4445@gmail.com":    { name: "Rajib Das",   role: "manager", avatar: "R" },
+      "rajibcse001@gmail.com":    { name: "Rajib Das",   role: "manager", avatar: "R" },
       "banikapon7@gmail.com":       { name: "Apon Banik",  role: "member",  avatar: "A" },
       "bishal.paul2016@gmail.com":  { name: "Bishal Paul", role: "member",  avatar: "B" },
       "swapnoswpn@gmail.com":       { name: "Subrata",     role: "member",  avatar: "S" }
@@ -1772,12 +1772,20 @@
                 </div>
 
                 <div class="flex items-center justify-between pt-1 text-xs">
-                  ${canEditBazar ? `
-                    <button onclick="deleteBazarTrip('${trip.id}')" class="text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1">
-                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                      <span>Delete Trip</span>
-                    </button>
-                  ` : "<span></span>"}
+                  <div class="flex items-center gap-4">
+                    ${canEditTrip(trip) ? `
+                      <button onclick="openEditBazar('${trip.id}')" class="text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Edit Trip</span>
+                      </button>
+                    ` : ""}
+                    ${canEditBazar ? `
+                      <button onclick="deleteBazarTrip('${trip.id}')" class="text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Delete Trip</span>
+                      </button>
+                    ` : ""}
+                  </div>
                   <span class="font-extrabold text-brand-700">Subtotal: ৳${tripSubtotal.toFixed(2)}</span>
                 </div>
               </div>
@@ -1808,6 +1816,50 @@
       showToast("Bazar trip removed.", "info");
     }
 
+    let editingBazarId = null;
+
+    // manager: any trip. member: only trips where he is the shopper (the ones he entered).
+    function canEditTrip(trip) {
+      if (isViewingArchive() || !currentUser) return false;
+      return isManager() || trip.shopper === currentUser.name;
+    }
+
+    function setBazarModalMode(editing) {
+      document.getElementById("bazar-modal-title").textContent = editing ? "Edit Bazar Trip" : "Add Daily Bazar";
+      document.getElementById("bazar-submit-label").textContent = editing ? "Update Bazar" : "Save Bazar";
+    }
+
+    function openEditBazar(tripId) {
+      const trip = messData.bazarTrips.find(t => t.id === tripId);
+      if (!trip || !canEditTrip(trip)) {
+        showToast("You can only edit bazar trips that you entered.", "error");
+        return;
+      }
+      document.getElementById("bazar-date").value = trip.date;
+      document.getElementById("bazar-memo").value = trip.memo || "";
+      const shopperSelect = document.getElementById("bazar-shopper");
+      if (![...shopperSelect.options].some(o => o.value === trip.shopper)) shopperSelect.add(new Option(trip.shopper, trip.shopper));
+      shopperSelect.value = trip.shopper;
+      shopperSelect.disabled = !isManager();
+      const statusSelect = document.getElementById("bazar-status");
+      statusSelect.value = trip.status || "Not Deposited";
+      statusSelect.disabled = !isManager();
+
+      const rowsContainer = document.getElementById("bazar-item-rows");
+      rowsContainer.innerHTML = "";
+      (trip.items && trip.items.length ? trip.items : [{ name: "", price: "" }]).forEach(it => {
+        addBazarItemRow();
+        const row = rowsContainer.lastElementChild;
+        row.querySelector(".item-desc-input").value = it.name;
+        row.querySelector(".item-price-input").value = it.price;
+      });
+      updateModalTripSubtotal();
+      editingBazarId = tripId;
+      setBazarModalMode(true);
+      document.getElementById("bazar-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
     function openBazarModal() {
       if (isViewingArchive()) {
         showToast("Switch back to the active month to add new bazar trips.", "info");
@@ -1832,11 +1884,14 @@
       addBazarItemRow();
       updateModalTripSubtotal();
 
+      editingBazarId = null;
+      setBazarModalMode(false);
       document.getElementById("bazar-modal").classList.remove("hidden");
       lucide.createIcons();
     }
 
     function closeBazarModal() {
+      editingBazarId = null;
       document.getElementById("bazar-modal").classList.add("hidden");
     }
 
@@ -1898,6 +1953,22 @@
 
       if (items.length === 0) {
         showToast("Please enter at least one item and a price greater than 0.", "error");
+        return;
+      }
+
+      if (editingBazarId) {
+        const trip = messData.bazarTrips.find(t => t.id === editingBazarId);
+        if (!trip || !canEditTrip(trip)) { closeBazarModal(); return; }
+        trip.date = date;
+        trip.memo = memo;
+        trip.items = items;
+        if (isManager()) { trip.shopper = shopper; trip.status = status; }
+        const edited = JSON.parse(JSON.stringify(trip));
+        saveLocalData();
+        closeBazarModal();
+        renderAll();
+        await pushChangeToSheet({ action: "updateBazar", month: messData.activeMonth, trip: edited });
+        showToast("Bazar trip updated.", "success");
         return;
       }
 
