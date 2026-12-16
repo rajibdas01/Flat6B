@@ -51,6 +51,13 @@
   
     /* Daily Meals: member-name header stays visible while scrolling */
     #meals-table-head-row th { position: sticky; top: 0; z-index: 20; background-color: inherit; box-shadow: 0 3px 8px -2px rgba(6, 78, 59, 0.35); }
+  
+    /* Phones: manager buttons move out of the top bar into their own row */
+    .mobile-mgr-actions { display: none; }
+    @media (max-width: 639px) {
+      body.is-manager .mobile-mgr-actions { display: flex; }
+      #header-new-month-btn, #header-add-member-btn { display: none !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-brand-200 selection:text-brand-900">
@@ -213,6 +220,14 @@
         <span id="mobile-role-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400 text-brand-950">Manager</span>
       </div>
       <span id="mobile-last-updated" class="text-emerald-200 text-[11px]">December 2026</span>
+    </div>
+    <div class="mobile-mgr-actions bg-brand-700 px-4 pb-2.5 gap-2">
+      <button id="mobile-new-month-btn" onclick="openNewMonthModal()" style="display:none" class="flex-1 justify-center py-2.5 rounded-xl bg-amber-400/20 border border-amber-300/35 text-amber-50 text-xs font-bold items-center gap-1.5">
+        <i data-lucide="calendar-plus" class="w-4 h-4"></i><span>New Month</span>
+      </button>
+      <button id="mobile-add-member-btn" onclick="openAddMemberModal()" style="display:none" class="flex-1 justify-center py-2.5 rounded-xl bg-emerald-400/20 border border-emerald-300/30 text-white text-xs font-bold items-center gap-1.5">
+        <i data-lucide="user-plus" class="w-4 h-4"></i><span>Add Member</span>
+      </button>
     </div>
 
     <!-- Main Content -->
@@ -452,6 +467,17 @@
           </div>
         </div>
 
+        <div class="bg-white rounded-2xl card-shadow border border-slate-100 p-3 space-y-2">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="bazar-search" type="text" autocomplete="off" placeholder="Search by item or shopper name..." oninput="setBazarSearch(this.value)" class="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-medium" />
+            <button id="bazar-search-clear" type="button" onclick="clearBazarSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700" title="Clear search">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="bazar-search-info" class="hidden text-xs font-semibold text-brand-700 px-1"></p>
+        </div>
+
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           <button onclick="setBazarFilter('ALL')" data-bfilter="ALL" class="bfilter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-600 text-white">All Trips</button>
           <button onclick="setBazarFilter('Not Deposited')" data-bfilter="Not Deposited" class="bfilter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200">Not Deposited</button>
@@ -594,7 +620,12 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Trip Date</label>
-            <input id="bazar-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 text-sm font-medium" />
+            <div class="relative">
+              <div class="w-full px-3 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="calendar" class="w-4 h-4 text-brand-600"></i><span id="bazar-date-label">Select date</span>
+              </div>
+              <input id="bazar-date" type="date" required onclick="try{this.showPicker()}catch(e){}" onchange="refreshBazarDateLabel()" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+            </div>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Shopper / Member</label>
@@ -618,15 +649,25 @@
 
         <div class="space-y-2 pt-2 border-t border-slate-100">
           <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Quick Add</label>
+            <span class="text-[11px] text-slate-400">Tap an item to add it</span>
+          </div>
+          <div id="qa-tabs" class="flex gap-2 overflow-x-auto pb-1"></div>
+          <div id="qa-items" class="flex flex-wrap gap-2"></div>
+          <datalist id="bazar-item-suggestions"></datalist>
+        </div>
+
+        <div class="space-y-3 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
             <label class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Items Purchased</label>
           </div>
           <div id="bazar-item-rows" class="space-y-2"></div>
           <button
               type="button"
               onclick="addBazarItemRow()"
-              class="text-xs font-bold text-brand-600 hover:text-brand-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg flex items-center gap-1 transition"
+              class="w-full py-3.5 rounded-xl border-2 border-brand-500 text-brand-700 hover:bg-emerald-50 font-bold text-sm flex items-center justify-center gap-2 transition"
             >
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <i data-lucide="plus" class="w-5 h-5"></i>
               <span>Add Another Item</span>
             </button>
         </div>
@@ -1173,6 +1214,9 @@
       document.getElementById("header-add-member-btn").style.display = (managerAccess && !archivedView) ? "inline-flex" : "none";
       document.getElementById("summary-add-member-btn").style.display = (managerAccess && !archivedView) ? "inline-flex" : "none";
       document.getElementById("header-new-month-btn").style.display = managerAccess ? "inline-flex" : "none";
+      document.getElementById("mobile-new-month-btn").style.display = managerAccess ? "inline-flex" : "none";
+      document.getElementById("mobile-add-member-btn").style.display = (managerAccess && !archivedView) ? "inline-flex" : "none";
+      document.body.classList.toggle("is-manager", managerAccess);
 
       const mealsLockBadge = document.getElementById("meals-role-lock");
       if (archivedView) {
@@ -1654,7 +1698,29 @@
       renderBazarList(computeMessMetrics());
     }
 
+    let bazarSearch = "";
+    const searchCollapsed = new Set();
+
+    function setBazarSearch(v) {
+      bazarSearch = String(v || "").trim().toLowerCase();
+      searchCollapsed.clear();
+      document.getElementById("bazar-search-clear").classList.toggle("hidden", !bazarSearch);
+      renderBazarList(computeMessMetrics());
+    }
+
+    function clearBazarSearch() {
+      const input = document.getElementById("bazar-search");
+      input.value = "";
+      setBazarSearch("");
+      input.focus();
+    }
+
     function toggleTripAccordion(tripId) {
+      if (bazarSearch) {
+        if (searchCollapsed.has(tripId)) searchCollapsed.delete(tripId); else searchCollapsed.add(tripId);
+        renderBazarList(computeMessMetrics());
+        return;
+      }
       if (expandedTrips.has(tripId)) {
         expandedTrips.delete(tripId);
       } else {
@@ -1673,6 +1739,14 @@
       renderBazarList(computeMessMetrics());
     }
 
+    function tripMatchesSearch(t) {
+      const q = bazarSearch;
+      if (!q) return true;
+      return String(t.shopper || "").toLowerCase().includes(q) ||
+        String(t.memo || "").toLowerCase().includes(q) ||
+        (t.items || []).some(i => String(i.name || "").toLowerCase().includes(q));
+    }
+
     function renderBazarList(metrics) {
       document.getElementById("bazar-header-total").textContent = `Total: ${formatBDT(metrics.totalBazar)}`;
       const addBtn = document.getElementById("btn-add-bazar-tab");
@@ -1680,14 +1754,29 @@
 
       const viewState = getActiveMonthRecords();
       const filtered = viewState.bazarTrips
-        .filter(t => currentBazarFilter === "ALL" || t.status === currentBazarFilter)
+        .filter(t => (currentBazarFilter === "ALL" || t.status === currentBazarFilter) && tripMatchesSearch(t))
         .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+
+      const q = bazarSearch;
+      const info = document.getElementById("bazar-search-info");
+      if (info) {
+        if (q) {
+          const sum = arr => arr.reduce((a, it) => a + Number(it.price || 0), 0);
+          const tripsTotal = filtered.reduce((a, t) => a + sum(t.items || []), 0);
+          const hitTotal = filtered.reduce((a, t) => a + sum((t.items || []).filter(it => String(it.name || "").toLowerCase().includes(q))), 0);
+          const fmt = n => "৳" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+          info.textContent = `${filtered.length} trip(s) found • Trips total ${fmt(tripsTotal)}` + (hitTotal > 0 ? ` • Matching items ${fmt(hitTotal)}` : "");
+          info.classList.remove("hidden");
+        } else {
+          info.classList.add("hidden");
+        }
+      }
 
       const container = document.getElementById("bazar-accordion-list");
       if (filtered.length === 0) {
         container.innerHTML = `
           <div class="bg-white rounded-2xl p-8 text-center card-shadow border border-slate-100">
-            <p class="text-sm font-bold text-slate-700">No bazar trips found for ${formatMonthLabel(viewingMonth)}.</p>
+            <p class="text-sm font-bold text-slate-700">${bazarSearch ? "No bazar trips match your search." : `No bazar trips found for ${formatMonthLabel(viewingMonth)}.`}</p>
             <p class="text-xs text-slate-400 mt-1">${isViewingArchive() ? "This archived month had no entries under this filter." : 'Click "+ Add Bazar" to log a shopping trip.'}</p>
           </div>
         `;
@@ -1697,7 +1786,7 @@
       const canEditBazar = isManager() && !isViewingArchive();
 
       container.innerHTML = filtered.map(trip => {
-        const isOpen = expandedTrips.has(trip.id);
+        const isOpen = bazarSearch ? !searchCollapsed.has(trip.id) : expandedTrips.has(trip.id);
         const dateInfo = formatDateNice(trip.date);
         const items = trip.items || [];
         const tripSubtotal = items.reduce((acc, it) => acc + Number(it.price || 0), 0);
@@ -1764,7 +1853,7 @@
 
                 <div class="space-y-2">
                   ${items.map(item => `
-                    <div class="flex items-center justify-between text-sm py-1 px-2 rounded-lg bg-white border border-slate-100">
+                    <div class="flex items-center justify-between text-sm py-1 px-2 rounded-lg border ${bazarSearch && String(item.name || "").toLowerCase().includes(bazarSearch) ? "bg-yellow-50 border-yellow-300" : "bg-white border-slate-100"}">
                       <div class="flex items-center gap-2 text-slate-700">
                         <span class="text-slate-400 text-xs">↳</span>
                         <span class="font-medium">${item.name}</span>
@@ -1857,6 +1946,8 @@
         row.querySelector(".item-price-input").value = it.price;
       });
       updateModalTripSubtotal();
+      refreshBazarDateLabel();
+      renderQuickAdd();
       editingBazarId = tripId;
       setBazarModalMode(true);
       document.getElementById("bazar-modal").classList.remove("hidden");
@@ -1887,6 +1978,8 @@
       addBazarItemRow();
       updateModalTripSubtotal();
 
+      refreshBazarDateLabel();
+      renderQuickAdd();
       editingBazarId = null;
       setBazarModalMode(false);
       document.getElementById("bazar-modal").classList.remove("hidden");
@@ -1898,34 +1991,105 @@
       document.getElementById("bazar-modal").classList.add("hidden");
     }
 
+    const QUICK_ITEMS = {
+      "Essentials": ["Rice", "Dal (Lentil)", "Soybean Oil", "Mustard Oil", "Onion", "Garlic", "Ginger", "Potato", "Salt", "Sugar", "Flour", "Egg", "Milk"],
+      "Meat & Fish": ["Chicken", "Mutton", "Rui Fish", "Hilsa", "Katla", "Pangas", "Shrimp", "Small Fish", "Dry Fish"],
+      "Vegetables": ["Tomato", "Green Chili", "Brinjal", "Pumpkin", "Cauliflower", "Cabbage", "Okra", "Spinach", "Cucumber", "Carrot", "Bottle Gourd", "Green Banana", "Lemon", "Coriander Leaf", "Papaya"],
+      "Spices": ["Turmeric", "Chili Powder", "Cumin", "Coriander Powder", "Garam Masala", "Bay Leaf", "Cardamom", "Cinnamon", "Black Pepper", "Panch Phoron"],
+      "Others": ["Gas Cylinder", "Water Jar", "Soap", "Detergent", "Tissue", "Garbage Bag"]
+    };
+    const MY_ITEMS_TAB = "My Items";
+    const CUSTOM_ITEMS_KEY = "flat6b_custom_items_v3";
+    let quickTab = "Essentials";
+
+    function getCustomItems() {
+      try {
+        const a = JSON.parse(localStorage.getItem(CUSTOM_ITEMS_KEY) || "[]");
+        return Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
+      } catch (e) { return []; }
+    }
+    function saveCustomItems(a) { try { localStorage.setItem(CUSTOM_ITEMS_KEY, JSON.stringify(a.slice(0, 150))); } catch (e) {} }
+    function allKnownItems() { return [].concat(...Object.values(QUICK_ITEMS), getCustomItems()); }
+
+    // any item typed that is not in the Quick Add lists is saved to "My Items"
+    function rememberNewItems(names) {
+      const known = new Set(allKnownItems().map(n => n.toLowerCase()));
+      const custom = getCustomItems();
+      let changed = false;
+      names.forEach(n => {
+        const t = String(n || "").trim();
+        if (t && t.length <= 40 && !known.has(t.toLowerCase())) { custom.push(t); known.add(t.toLowerCase()); changed = true; }
+      });
+      if (changed) saveCustomItems(custom);
+    }
+
+    function renderQuickAdd() {
+      const tabs = document.getElementById("qa-tabs"), box = document.getElementById("qa-items");
+      if (!tabs || !box) return;
+      tabs.innerHTML = Object.keys(QUICK_ITEMS).concat([MY_ITEMS_TAB]).map(n =>
+        `<button type="button" data-qa-tab="${n}" class="shrink-0 px-4 py-2 rounded-full text-xs font-bold border transition ${n === quickTab ? "bg-brand-600 text-white border-brand-600" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}">${n}</button>`).join("");
+      const mine = quickTab === MY_ITEMS_TAB;
+      const list = mine ? getCustomItems() : (QUICK_ITEMS[quickTab] || []);
+      box.innerHTML = list.length ? list.map((n, k) =>
+        `<span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 text-brand-800 text-sm font-semibold">
+          <button type="button" data-qa-item="${k}" class="px-4 py-2">${n}</button>
+          ${mine ? `<button type="button" data-qa-del="${k}" class="pr-3 pl-0.5 text-slate-400 hover:text-rose-600" title="Remove from My Items">×</button>` : ""}
+        </span>`).join("")
+        : `<p class="text-xs text-slate-400 py-1">Items you type that are not in the lists are saved here automatically.</p>`;
+      const dl = document.getElementById("bazar-item-suggestions");
+      if (dl) dl.innerHTML = allKnownItems().map(n => `<option value="${n}"></option>`).join("");
+    }
+
+    function quickAddItem(name) {
+      const rows = [...document.querySelectorAll(".bazar-item-input-row")];
+      let row = rows.find(r => !r.querySelector(".item-desc-input").value.trim() && !r.querySelector(".item-price-input").value);
+      if (!row) { addBazarItemRow(); row = document.getElementById("bazar-item-rows").lastElementChild; }
+      row.querySelector(".item-desc-input").value = name;
+      row.querySelector(".item-price-input").focus();
+      row.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+
+    document.getElementById("qa-tabs").addEventListener("click", e => {
+      const b = e.target.closest("[data-qa-tab]");
+      if (b) { quickTab = b.getAttribute("data-qa-tab"); renderQuickAdd(); }
+    });
+    document.getElementById("qa-items").addEventListener("click", e => {
+      const list = quickTab === MY_ITEMS_TAB ? getCustomItems() : (QUICK_ITEMS[quickTab] || []);
+      const add = e.target.closest("[data-qa-item]");
+      if (add) { quickAddItem(list[Number(add.getAttribute("data-qa-item"))]); return; }
+      const del = e.target.closest("[data-qa-del]");
+      if (del) { const c = getCustomItems(); c.splice(Number(del.getAttribute("data-qa-del")), 1); saveCustomItems(c); renderQuickAdd(); }
+    });
+
+    function refreshBazarDateLabel() {
+      const v = document.getElementById("bazar-date").value;
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      let txt = "Select date";
+      if (v) { const [y, m, d] = v.split("-"); txt = `${d} ${months[Number(m) - 1]} ${y}`; }
+      document.getElementById("bazar-date-label").textContent = txt;
+    }
+
+    function renumberBazarRows() {
+      document.querySelectorAll("#bazar-item-rows .row-num").forEach((el, k) => { el.textContent = k + 1; });
+    }
+
     function addBazarItemRow() {
       const container = document.getElementById("bazar-item-rows");
       const row = document.createElement("div");
       row.className = "flex items-center gap-2 bazar-item-input-row";
       row.innerHTML = `
-        <input
-          type="text"
-          placeholder="Item description (e.g., Alu + Piyaz)"
-          class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm item-desc-input"
-        />
-        <input
-          type="number"
-          min="0"
-          step="any"
-          placeholder="৳ Price"
-          oninput="updateModalTripSubtotal()"
-          class="w-24 sm:w-28 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm font-bold text-right item-price-input"
-        />
-        <button
-          type="button"
-          onclick="this.parentElement.remove(); updateModalTripSubtotal();"
-          class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-          title="Remove item"
-        >
-          <i data-lucide="x" class="w-4 h-4"></i>
+        <span class="row-num w-7 h-7 shrink-0 rounded-full bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center"></span>
+        <input type="text" list="bazar-item-suggestions" autocomplete="off" placeholder="Item name (e.g. Potato)"
+          class="flex-1 min-w-0 px-4 py-3.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-base font-medium item-desc-input" />
+        <input type="number" inputmode="decimal" min="0" step="any" placeholder="Cost" oninput="updateModalTripSubtotal()"
+          class="w-28 px-3 py-3.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-base font-bold text-right item-price-input" />
+        <button type="button" onclick="this.parentElement.remove(); updateModalTripSubtotal(); renumberBazarRows();"
+          class="p-2.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove item">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       `;
       container.appendChild(row);
+      renumberBazarRows();
       lucide.createIcons();
     }
 
@@ -1958,6 +2122,8 @@
         showToast("Please enter at least one item and a price greater than 0.", "error");
         return;
       }
+
+      rememberNewItems(items.map(it => it.name));
 
       if (editingBazarId) {
         const trip = messData.bazarTrips.find(t => t.id === editingBazarId);
