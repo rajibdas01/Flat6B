@@ -712,7 +712,12 @@
       <form id="deposit-form" class="p-5 space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Deposit Date</label>
-          <input id="dep-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium" />
+          <div class="relative">
+            <div class="w-full px-3 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="calendar" class="w-4 h-4 text-brand-600"></i><span id="dep-date-label">Select date</span>
+            </div>
+            <input id="dep-date" type="date" required onclick="try{this.showPicker()}catch(e){}" onchange="refreshDepositDateLabel()" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+          </div>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Member Name</label>
@@ -2061,6 +2066,14 @@
       if (del) { const c = getCustomItems(); c.splice(Number(del.getAttribute("data-qa-del")), 1); saveCustomItems(c); renderQuickAdd(); }
     });
 
+    function refreshDepositDateLabel() {
+      const v = document.getElementById("dep-date").value;
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      let txt = "Select date";
+      if (v) { const [y, m, d] = v.split("-"); txt = `${d} ${months[Number(m) - 1]} ${y}`; }
+      document.getElementById("dep-date-label").textContent = txt;
+    }
+
     function refreshBazarDateLabel() {
       const v = document.getElementById("bazar-date").value;
       const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -2481,6 +2494,7 @@
       const methSel = document.getElementById("dep-method");
       if (![...methSel.options].some(o => o.value === (dep.method || "Cash"))) methSel.add(new Option(dep.method, dep.method));
       document.getElementById("dep-date").value = dep.date;
+      refreshDepositDateLabel();
       memSel.value = dep.member;
       document.getElementById("dep-amount").value = dep.amount;
       methSel.value = dep.method || "Cash";
@@ -2510,6 +2524,7 @@
       const activeYM = messData.activeMonth || "2026-12";
       const todayIso = localISODate();
       document.getElementById("dep-date").value = todayIso.startsWith(activeYM) ? todayIso : `${activeYM}-01`;
+      refreshDepositDateLabel();
       document.getElementById("dep-amount").value = "";
       document.getElementById("dep-notes").value = "";
       editingDepositId = null;
