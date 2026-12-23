@@ -58,22 +58,6 @@
       body.is-manager .mobile-mgr-actions { display: flex; }
       #header-new-month-btn, #header-add-member-btn { display: none !important; }
     }
-  
-    /* Phones: each day becomes a card, so member names are always next to their meal counter */
-    @media (max-width: 639px) {
-      .meals-scroll { max-height: none !important; overflow: visible !important; }
-      .meals-scroll table, .meals-scroll tbody { display: block; width: 100%; }
-      .meals-scroll thead { display: none; }
-      #meals-table-body tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; border-bottom: 1px solid #e2e8f0; align-items: center; }
-      #meals-table-body td { display: block; padding: 0 !important; text-align: left !important; min-width: 0; }
-      #meals-table-body td:first-child { order: 1; grid-column: 1; }
-      #meals-table-body td:last-child { order: 2; grid-column: 2; text-align: right !important; }
-      #meals-table-body td[data-label] { order: 3; display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 6px 8px !important; }
-      #meals-table-body td[data-label]::before { content: attr(data-label); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: #334155; }
-      #meals-table-body td[data-label="Daily Total"] { order: 4; grid-column: 1 / -1; background: transparent; border: 0; border-top: 1px dashed #cbd5e1; border-radius: 0; padding: 8px 2px 0 !important; }
-      #meals-table-body td[data-label="Daily Total"]::before { color: #64748b; }
-      .meal-step { width: 36px !important; height: 36px !important; font-size: 18px !important; }
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-brand-200 selection:text-brand-900">
@@ -505,6 +489,7 @@
 
       <!-- TAB 3: DAILY MEALS -->
       <section id="tab-meals" class="tab-panel hidden space-y-5">
+        <div id="meals-float-head" class="hidden fixed z-20 overflow-hidden shadow-md pointer-events-none"></div>
         <div class="bg-white p-4 rounded-2xl card-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-2">
@@ -527,7 +512,7 @@
         <div id="meals-member-totals" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
         <div class="bg-white rounded-2xl card-shadow border border-slate-100 overflow-hidden">
-          <div class="meals-scroll overflow-auto" style="max-height: calc(100vh - 150px);">
+          <div id="meals-scroll-box" class="overflow-auto" style="max-height: calc(100vh - 150px);">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr id="meals-table-head-row" class="bg-brand-600 text-white text-xs uppercase tracking-wider">
@@ -2259,32 +2244,32 @@
               if (canEdit) {
                 const escapedMember = m.replace(/'/g, "\\'");
                 return `
-                  <td class="py-2.5 px-2 text-center" data-label="${m}">
+                  <td class="py-2.5 px-2 text-center">
                     <div class="inline-flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">
                       <button
                         type="button"
                         onclick="adjustMeal('${row.date}', '${escapedMember}', -0.5)"
-                        class="meal-step w-6 h-6 rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-600 font-bold text-xs shadow-2xs"
+                        class="w-6 h-6 rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-600 font-bold text-xs shadow-2xs"
                       >-</button>
                       <span class="w-9 text-center font-extrabold text-xs text-slate-900">${val.toFixed(1)}</span>
                       <button
                         type="button"
                         onclick="adjustMeal('${row.date}', '${escapedMember}', 1)"
-                        class="meal-step w-6 h-6 rounded-lg bg-white hover:bg-emerald-50 text-slate-700 hover:text-brand-600 font-bold text-xs shadow-2xs"
+                        class="w-6 h-6 rounded-lg bg-white hover:bg-emerald-50 text-slate-700 hover:text-brand-600 font-bold text-xs shadow-2xs"
                       >+</button>
                     </div>
                   </td>
                 `;
               }
               return `
-                <td class="py-3 px-3 text-center" data-label="${m}">
+                <td class="py-3 px-3 text-center">
                   <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold ${val > 0 ? "bg-emerald-50 text-brand-700" : "text-slate-400"}">
                     ${val.toFixed(1)}
                   </span>
                 </td>
               `;
             }).join("")}
-            <td class="py-3 px-4 text-right font-extrabold text-slate-900 text-xs sm:text-sm whitespace-nowrap" data-label="Daily Total">
+            <td class="py-3 px-4 text-right font-extrabold text-slate-900 text-xs sm:text-sm whitespace-nowrap">
               <span>${dailySum.toFixed(1)}</span>
             </td>
             <td class="py-3 px-3 text-right whitespace-nowrap">
@@ -2305,7 +2290,55 @@
           </tr>
         `;
       }).join("");
+      queueMealsFloatHead();
     }
+
+    // Daily Meals: when the page scrolls the member-name row out of view, a copy stays pinned under the top bar
+    let floatHeadQueued = false;
+    function updateMealsFloatHead() {
+      floatHeadQueued = false;
+      const fl = document.getElementById("meals-float-head");
+      const wrap = document.getElementById("meals-scroll-box");
+      const headRow = document.getElementById("meals-table-head-row");
+      const tab = document.getElementById("tab-meals");
+      if (!fl) return;
+      if (!wrap || !headRow || !tab || tab.classList.contains("hidden")) { fl.classList.add("hidden"); return; }
+      const appBar = document.querySelector("header");
+      const topEdge = appBar ? appBar.getBoundingClientRect().bottom : 0;
+      const hr = headRow.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+      if (!(hr.bottom < topEdge + 2 && wr.bottom > topEdge + 60)) { fl.classList.add("hidden"); return; }
+
+      const ths = [...headRow.querySelectorAll("th")];
+      const key = ths.map(t => Math.round(t.getBoundingClientRect().width) + ":" + t.textContent.trim()).join("|");
+      if (fl.dataset.key !== key) {
+        fl.dataset.key = key;
+        fl.className = "fixed z-20 overflow-hidden shadow-md pointer-events-none " + headRow.className;
+        const inner = document.createElement("div");
+        inner.className = "flex";
+        inner.style.width = "max-content";
+        ths.forEach(t => {
+          const cell = document.createElement("div");
+          cell.className = t.className + " shrink-0 overflow-hidden";
+          cell.style.width = t.getBoundingClientRect().width + "px";
+          cell.textContent = t.textContent.trim();
+          inner.appendChild(cell);
+        });
+        fl.replaceChildren(inner);
+      }
+      fl.style.top = topEdge + "px";
+      fl.style.left = wr.left + "px";
+      fl.style.width = wr.width + "px";
+      fl.firstChild.style.transform = "translateX(" + (-wrap.scrollLeft) + "px)";
+      fl.classList.remove("hidden");
+    }
+    function queueMealsFloatHead() {
+      if (floatHeadQueued) return;
+      floatHeadQueued = true;
+      requestAnimationFrame(updateMealsFloatHead);
+    }
+    window.addEventListener("scroll", queueMealsFloatHead, { passive: true });
+    window.addEventListener("resize", queueMealsFloatHead);
+    document.getElementById("meals-scroll-box").addEventListener("scroll", queueMealsFloatHead, { passive: true });
 
     async function submitDayMeals(dateStr, mode = "update") {
       if (!isManager() || isViewingArchive()) {
@@ -2787,6 +2820,7 @@
       });
 
       lucide.createIcons();
+      queueMealsFloatHead();
     }
 
     function updateSyncBadge() {
