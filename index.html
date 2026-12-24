@@ -2302,12 +2302,14 @@
       const headRow = document.getElementById("meals-table-head-row");
       const tab = document.getElementById("tab-meals");
       if (!fl) return;
+      // phones only (same breakpoint as the app's phone layout): on desktop/tablet the header inside the table is enough, so no second bar can ever appear
+      if (window.innerWidth >= 640) { fl.classList.add("hidden"); return; }
       if (!wrap || !headRow || !tab || tab.classList.contains("hidden")) { fl.classList.add("hidden"); return; }
       const appBar = document.querySelector("header");
       const topEdge = appBar ? appBar.getBoundingClientRect().bottom : 0;
       const firstTh = headRow.querySelector("th");
       const hr = (firstTh || headRow).getBoundingClientRect(), wr = wrap.getBoundingClientRect();   // th = the sticky cell that is really on screen
-      if (!(hr.bottom < topEdge + 2 && wr.bottom > topEdge + 60)) { fl.classList.add("hidden"); return; }
+      if (!(hr.top < topEdge - 1 && wr.bottom > topEdge + 60)) { fl.classList.add("hidden"); return; }   // any part of the real header is under the top bar
 
       const ths = [...headRow.querySelectorAll("th")];
       const key = ths.map(t => Math.round(t.getBoundingClientRect().width) + ":" + t.textContent.trim()).join("|");
@@ -2328,7 +2330,7 @@
       }
       fl.style.top = topEdge + "px";
       fl.style.left = wr.left + "px";
-      fl.style.width = wr.width + "px";
+      fl.style.width = wrap.clientWidth + "px";
       fl.firstChild.style.transform = "translateX(" + (-wrap.scrollLeft) + "px)";
       fl.classList.remove("hidden");
     }
