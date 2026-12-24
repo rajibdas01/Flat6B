@@ -2305,7 +2305,8 @@
       if (!wrap || !headRow || !tab || tab.classList.contains("hidden")) { fl.classList.add("hidden"); return; }
       const appBar = document.querySelector("header");
       const topEdge = appBar ? appBar.getBoundingClientRect().bottom : 0;
-      const hr = headRow.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+      const firstTh = headRow.querySelector("th");
+      const hr = (firstTh || headRow).getBoundingClientRect(), wr = wrap.getBoundingClientRect();   // th = the sticky cell that is really on screen
       if (!(hr.bottom < topEdge + 2 && wr.bottom > topEdge + 60)) { fl.classList.add("hidden"); return; }
 
       const ths = [...headRow.querySelectorAll("th")];
