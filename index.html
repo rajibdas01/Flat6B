@@ -451,6 +451,12 @@
 
           <div class="flex items-center gap-2">
             <button
+              onclick="downloadBazarPdf()"
+              class="px-3 py-2.5 rounded-xl border border-brand-600 text-brand-700 hover:bg-emerald-50 text-xs font-bold transition flex items-center gap-1.5"
+            >
+              <i data-lucide="download" class="w-3.5 h-3.5"></i><span>PDF</span>
+            </button>
+            <button
               onclick="toggleAllBazarAccordions()"
               class="px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
             >
@@ -1015,8 +1021,6 @@
             const parts = dateStr.split("-");
             if (`${parts[0]}-${parts[1]}` === ym) {
               dayNum = Number(parts[2]);
-            } else {
-              dayNum = Number(parts[2]);
             }
           }
           if (dayNum && dayNum >= 1 && dayNum <= days) {
@@ -1266,6 +1270,7 @@
           if (!Array.isArray(parsed.bazarTrips)) parsed.bazarTrips = [];
           if (!Array.isArray(parsed.dailyMeals)) parsed.dailyMeals = [];
           if (!Array.isArray(parsed.deposits)) parsed.deposits = [];
+          parsed.dailyMeals.forEach(r => { if (r && r.base) r.meals = { ...r.base }; });   // drop unsaved drafts
           return parsed;
         } catch (e) {
           console.error("Failed to parse saved mess data", e);
@@ -1743,6 +1748,87 @@
         viewState.bazarTrips.forEach(t => expandedTrips.add(t.id));
       }
       renderBazarList(computeMessMetrics());
+    }
+
+    // ---------- Bazar list PDF ----------
+    function makeBazarPdf(JsPDF, c) {
+      const doc = new JsPDF({ unit: "pt", format: "a4" });
+      const pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight(), M = 36;
+      const green = [5, 150, 105], dark = [15, 23, 42], grey = [100, 116, 139], soft = [241, 245, 249];
+      const tk = n => "Tk " + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const right = t => ({ content: t, styles: { halign: "right" } });
+
+      doc.setFillColor(...green); doc.rect(0, 0, pageW, 70, "F");
+      doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text("Flat 6B - Bazar List", M, 34);
+      doc.setFontSize(11); doc.setFont("helvetica", "normal");
+      doc.text(c.monthLabel + (c.archived ? "  (archived month)" : "  (current month)"), M, 54);
+      doc.setFontSize(8.5); doc.text("Generated: " + c.generated, pageW - M, 54, { align: "right" });
+
+      const itemCount = c.trips.reduce((a, t) => a + t.items.length, 0);
+      const grand = c.trips.reduce((a, t) => a + t.total, 0);
+      const base = { margin: { left: M, right: M }, theme: "grid", styles: { fontSize: 9, cellPadding: 4, textColor: dark, lineColor: [226, 232, 240] }, headStyles: { fillColor: green, textColor: 255, fontStyle: "bold" }, footStyles: { fillColor: [226, 232, 240], textColor: dark, fontStyle: "bold" } };
+
+      doc.autoTable({ ...base, startY: 86, body: [
+        ["Total Trips", String(c.trips.length), "Total Items", String(itemCount)],
+        ["Total Bazar Cost", tk(grand), "Showing", c.filterNote || "All trips"]
+      ], columnStyles: { 0: { fontStyle: "bold", fillColor: soft }, 2: { fontStyle: "bold", fillColor: soft } } });
+
+      const body = [];
+      c.trips.forEach(t => {
+        const n = t.items.length;
+        t.items.forEach((it, i) => {
+          const row = [];
+          if (i === 0) {
+            row.push({ content: t.date, rowSpan: n + 1, styles: { valign: "top", fontStyle: "bold" } });
+            row.push({ content: t.shopper, rowSpan: n + 1, styles: { valign: "top" } });
+          }
+          row.push(it.name, right(tk(it.price)));
+          body.push(row);
+        });
+        const label = ["Trip total", t.memo ? "(" + t.memo + ")" : "", t.status ? "- " + t.status : ""].filter(Boolean).join(" ");
+        body.push([{ content: label, styles: { fontStyle: "bold", fillColor: soft } }, { content: tk(t.total), styles: { halign: "right", fontStyle: "bold", fillColor: soft } }]);
+      });
+
+      doc.autoTable({ ...base, showFoot: "lastPage", startY: doc.lastAutoTable.finalY + 18,
+        head: [["Date", "Shopper", "Item", right("Price")]],
+        body,
+        foot: [[{ content: "TOTAL BAZAR", colSpan: 3 }, right(tk(grand))]],
+        columnStyles: { 0: { cellWidth: 82 }, 1: { cellWidth: 110 }, 3: { cellWidth: 90 } } });
+
+      const pages = doc.internal.getNumberOfPages();
+      for (let pg = 1; pg <= pages; pg++) {
+        doc.setPage(pg); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...grey);
+        doc.text("Flat 6B Mess  -  Bazar List  -  " + c.monthLabel + "  -  Page " + pg + " of " + pages, pageW / 2, pageH - 18, { align: "center" });
+      }
+      return doc;
+    }
+
+    function downloadBazarPdf() {
+      const lib = window.jspdf && window.jspdf.jsPDF;
+      if (!lib) { showToast("PDF tool is still loading. Check your internet and try again.", "error"); return; }
+      try {
+        const v = getActiveMonthRecords(), ym = viewingMonth || messData.activeMonth;
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const pretty = iso => { const [y, m, d] = String(iso).split("-"); return `${d} ${months[Number(m) - 1]} ${y}`; };
+        const shown = v.bazarTrips
+          .filter(t => (currentBazarFilter === "ALL" || t.status === currentBazarFilter) && tripMatchesSearch(t))
+          .slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        if (!shown.length) { showToast("No bazar trips to export.", "info"); return; }
+        const notes = [];
+        if (currentBazarFilter !== "ALL") notes.push("Status: " + currentBazarFilter);
+        if (bazarSearch) notes.push('Search: "' + bazarSearch + '"');
+        const trips = shown.map(t => ({
+          date: pretty(t.date), shopper: t.shopper, status: t.status || "", memo: t.memo || "",
+          items: (t.items || []).map(i => ({ name: i.name, price: Number(i.price || 0) })),
+          total: (t.items || []).reduce((a, i) => a + Number(i.price || 0), 0)
+        }));
+        const doc = makeBazarPdf(lib, { monthLabel: formatMonthLabel(ym), archived: isViewingArchive(), filterNote: notes.join(", "), trips, generated: new Date().toLocaleString("en-GB") });
+        doc.save("Flat6B_Bazar_List_" + ym + ".pdf");
+        showToast("Bazar list PDF downloaded.", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Could not create the PDF.", "error");
+      }
     }
 
     function tripMatchesSearch(t) {
@@ -2354,22 +2440,28 @@
       const row = messData.dailyMeals.find(r => r.date === dateStr);
       if (!row) return;
 
-      const dayMeals = {};
+      const dayMeals = {}, changed = [];
       let dailySum = 0;
       members.forEach(m => {
         const val = Number((row.meals && row.meals[m]) || 0);
         dayMeals[m] = val;
         dailySum += val;
+        if (val !== savedMeal(row, m)) changed.push(m);
       });
+      if (!changed.length) {
+        showToast("No meal changes to save for this day.", "info");
+        return;
+      }
 
       row.saved = true;
       row.base = { ...dayMeals };
       saveLocalData();
       renderAll();
 
-      for (const m of members) {
+      for (const m of changed) {
         await pushChangeToSheet({ action: "updateMeal", month: activeYM, date: dateStr, member: m, meals: dayMeals[m] });
       }
+      syncWithGoogleSheet(false);   // show what the server really has now
 
       const dInfo = formatDateNice(dateStr);
       const verb = mode === "add" ? "Added" : "Updated";
